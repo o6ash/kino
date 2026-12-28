@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kino — sketch A · Infuse Cinema</title>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-600.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-800.woff2") format("woff2");font-weight:800}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-500.woff2") format("woff2");font-weight:500}
+
+:root{
+  --bg:#05060a; --panel:#0d0f15; --panel2:#141821; --line:rgba(255,255,255,.08);
+  --fg:#f2f3f7; --muted:#8f93a0; --dim:#636775; --accent:#ff8a1f; --accent-ink:#1a0e02;
+  --r-card:14px; --r-poster:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Inter",system-ui,sans-serif;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* top bar */
+.topbar{position:absolute;top:0;left:0;right:0;height:64px;z-index:20;display:flex;align-items:center;gap:28px;padding:0 34px;
+  background:linear-gradient(to bottom,rgba(5,6,10,.82),rgba(5,6,10,0));}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.02em}
+.brand svg{width:22px;height:22px}
+.tabs{display:flex;gap:6px;margin-left:6px}
+.tabs a{padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none}
+.tabs a.on{color:var(--fg);background:rgba(255,255,255,.09)}
+.tabs a:hover{color:var(--fg)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.searchpill{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--dim);font-size:13px;min-width:190px}
+.searchpill svg{width:15px;height:15px}
+.iconbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07)}
+.iconbtn svg{width:17px;height:17px}
+.iconbtn:hover{background:rgba(255,255,255,.14)}
+
+/* hero */
+.hero{position:relative;height:64vh;min-height:430px;background:url("../assets/tt0903747-bg.jpg") center 30%/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(to right,rgba(5,6,10,.94) 0%,rgba(5,6,10,.72) 34%,rgba(5,6,10,.12) 66%,transparent 100%),
+  linear-gradient(to top,var(--bg) 0%,rgba(5,6,10,.25) 26%,transparent 55%);}
+.hero-inner{position:absolute;left:34px;right:34px;bottom:44px;max-width:600px;z-index:2}
+.hero-eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}
+.hero-logo{height:78px;width:auto;margin-bottom:18px;filter:drop-shadow(0 4px 18px rgba(0,0,0,.5))}
+.metaline{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted);margin-bottom:14px;flex-wrap:wrap}
+.rating{display:inline-flex;align-items:center;gap:5px;color:#ffd166;font-weight:600}
+.rating svg{width:13px;height:13px}
+.dot{width:3px;height:3px;border-radius:50%;background:var(--dim)}
+.hero p{font-size:15px;line-height:1.6;color:#cfd2dc;margin-bottom:22px}
+.hero-actions{display:flex;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 22px;border-radius:12px;font-weight:600;font-size:14.5px}
+.btn svg{width:16px;height:16px}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-accent:hover{background:#ff9a3c}
+.btn-glass{background:rgba(255,255,255,.12);backdrop-filter:blur(14px);color:var(--fg)}
+.btn-glass:hover{background:rgba(255,255,255,.2)}
+
+/* rows */
+.home-body{position:relative;z-index:3;margin-top:-24px;padding:0 0 60px}
+.row{margin-bottom:34px}
+.row-head{display:flex;align-items:baseline;gap:10px;padding:0 34px 14px}
+.row-head h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.row-head span{font-size:12.5px;color:var(--dim)}
+.row-strip{display:flex;gap:16px;padding:0 34px;overflow-x:auto;scrollbar-width:none}
+.row-strip::-webkit-scrollbar{display:none}
+
+.cw-card{flex:0 0 320px;height:186px;border-radius:var(--r-card);overflow:hidden;position:relative;cursor:pointer;background:#11141b;
+  box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .18s ease, box-shadow .18s ease}
+.cw-card:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.cw-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.cw-card::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(4,5,8,.94) 4%,rgba(4,5,8,.35) 46%,rgba(4,5,8,.05) 80%)}
+.cw-meta{position:absolute;left:14px;right:14px;bottom:14px;z-index:2}
+.cw-meta b{display:block;font-size:14.5px;font-weight:600;margin-bottom:2px}
+.cw-meta small{font-size:12px;color:#b9bcc8}
+.cw-play{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;background:rgba(8,9,13,.55);
+  backdrop-filter:blur(8px);display:grid;place-items:center;opacity:0;transition:opacity .15s}
+.cw-card:hover .cw-play{opacity:1}
+.cw-play svg{width:13px;height:13px}
+.cw-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.16);z-index:2}
+.cw-bar i{display:block;height:100%;background:var(--accent)}
+
+.poster{flex:0 0 158px;cursor:pointer;transition:transform .18s ease}
+.poster:hover{transform:scale(1.045)}
+.poster .art{width:158px;height:237px;border-radius:var(--r-poster);overflow:hidden;background:#12151d;position:relative;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.poster .art img{width:100%;height:100%;object-fit:cover}
+.poster .art::after{content:"";position:absolute;inset:0;border-radius:var(--r-poster);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.poster:hover .art::after{box-shadow:inset 0 0 0 1.5px rgba(255,138,31,.85)}
+.poster .cap{margin-top:9px;font-size:12.5px;font-weight:500;color:#c9ccd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster .sub{font-size:11.5px;color:var(--dim);margin-top:1px}
+.badge-up{position:absolute;left:8px;top:8px;z-index:2;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(8,9,13,.72);backdrop-filter:blur(6px);padding:4px 7px;border-radius:6px;color:#e7e9f1}
+
+/* show screen */
+.show-hero{position:relative;height:47vh;min-height:340px;background-size:cover;background-position:center 25%}
+.show-hero::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(to top,var(--bg) 0%,rgba(5,6,10,.4) 34%,rgba(5,6,10,.15) 60%,rgba(5,6,10,.45) 100%);}
+.backbtn{position:absolute;top:22px;left:30px;z-index:30;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;
+  background:rgba(8,9,13,.55);backdrop-filter:blur(12px);font-size:13.5px;font-weight:500;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.backbtn:hover{background:rgba(20,22,30,.8)}
+.backbtn svg{width:15px;height:15px}
+.show-wrap{position:relative;z-index:3;padding:0 34px 70px;margin-top:-128px}
+.show-head{display:flex;gap:28px;align-items:flex-end;margin-bottom:22px}
+.show-poster{flex:0 0 148px;width:148px;height:222px;border-radius:12px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6);background:#12151d}
+.show-poster img{width:100%;height:100%;object-fit:cover}
+.show-info{flex:1;min-width:0}
+.show-logo{height:56px;width:auto;margin-bottom:12px;margin-left:-12px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.55))}
+.show-title{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{font-size:12px;font-weight:500;color:#c9ccd6;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08)}
+.pill.hi{color:var(--accent);background:rgba(255,138,31,.13)}
+.show-desc{font-size:14.5px;line-height:1.62;color:#c3c6d1;max-width:780px;margin-bottom:18px}
+.show-actions{display:flex;gap:10px;align-items:center}
+.btn-sm{height:40px;padding:0 18px;border-radius:10px;font-size:13.5px}
+.castline{font-size:12.5px;color:var(--dim);margin-top:6px}
+.castline b{color:var(--muted);font-weight:500}
+
+.sec-title{display:flex;align-items:baseline;gap:12px;margin:30px 0 14px}
+.sec-title h3{font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+.sec-title span{font-size:12px;color:var(--dim)}
+
+.seasons{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.seasons::-webkit-scrollbar{display:none}
+.stile{flex:0 0 132px;height:182px;border-radius:12px;position:relative;overflow:hidden;cursor:pointer;background:#10131a;transition:transform .15s}
+.stile:hover{transform:translateY(-2px)}
+.stile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;filter:blur(18px) saturate(1.15);transform:scale(1.18)}
+.stile::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(5,6,10,.92),rgba(5,6,10,.25))}
+.stile .num{position:absolute;z-index:2;left:14px;top:10px;font-size:52px;font-weight:800;line-height:1;color:rgba(255,255,255,.9);letter-spacing:-.04em}
+.stile .lab{position:absolute;z-index:2;left:14px;bottom:12px;font-size:12.5px;font-weight:600;color:#d7dae4}
+.stile.on{box-shadow:0 0 0 2px var(--accent)}
+.stile.on img{opacity:.5}
+.stile.dim{opacity:.45}
+
+.epli{display:flex;gap:18px;align-items:center;padding:14px 14px;border-radius:14px;cursor:pointer;transition:background .14s}
+.epli:hover{background:rgba(255,255,255,.055)}
+.epthumb{position:relative;flex:0 0 168px;width:168px;height:94px;border-radius:10px;overflow:hidden;background:#12151d}
+.epthumb img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.epthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),transparent 55%)}
+.epthumb .pl{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .15s;z-index:2}
+.epli:hover .epthumb .pl{opacity:1}
+.plcircle{width:38px;height:38px;border-radius:50%;background:rgba(8,9,13,.6);backdrop-filter:blur(6px);display:grid;place-items:center}
+.plcircle svg{width:14px;height:14px}
+.epthumb .pg{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2);z-index:2}
+.epthumb .pg i{display:block;height:100%;background:var(--accent)}
+.epnum{flex:0 0 26px;text-align:center;font-size:15px;font-weight:700;color:var(--dim)}
+.epinfo{flex:1;min-width:0}
+.epinfo b{font-size:14.5px;font-weight:600}
+.epmeta{font-size:12px;color:var(--dim);margin:3px 0 5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.epinfo p{font-size:12.8px;line-height:1.5;color:#989caa;max-width:760px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.epcheck{flex:0 0 22px;color:var(--accent);opacity:0}
+.epcheck.on{opacity:1}
+.epcheck svg{width:18px;height:18px}
+
+/* player */
+#player{position:absolute;inset:0;z-index:50;display:none;background:#000}
+#player.on{display:block}
+.pv{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.72) saturate(1.05)}
+#player .shade-top{position:absolute;top:0;left:0;right:0;height:130px;background:linear-gradient(to bottom,rgba(0,0,0,.72),transparent)}
+#player .shade-bot{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.45) 45%,transparent)}
+.p-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:20px 28px}
+.p-back{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.p-back:hover{background:rgba(255,255,255,.18)}
+.p-back svg{width:16px;height:16px}
+.p-title{font-size:14px;font-weight:600}
+.p-title small{display:block;font-size:12px;font-weight:400;color:#b8bcc7;margin-top:1px}
+.upnext{margin-left:auto;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:12px;background:rgba(0,0,0,.42);backdrop-filter:blur(10px);font-size:12px;color:#d6d9e2}
+.upnext img{width:52px;height:30px;object-fit:cover;border-radius:6px;opacity:.9}
+.upnext b{display:block;color:#fff;font-size:12px;font-weight:600}
+
+.subline{position:absolute;left:0;right:0;bottom:152px;display:flex;justify-content:center;pointer-events:none;z-index:6}
+.subline span{max-width:78%;text-align:center;font-family:"Vazirmatn",sans-serif;font-size:33px;font-weight:500;line-height:1.75;color:#fff;
+  text-shadow:0 2px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.65);direction:rtl;padding:2px 18px;border-radius:8px}
+.subline.en span{font-family:"Inter",sans-serif;font-size:27px;font-weight:500;direction:ltr}
+
+.p-bottom{position:absolute;left:0;right:0;bottom:0;padding:0 28px 22px;z-index:8;transition:opacity .2s}
+.p-bottom.hide{opacity:0;pointer-events:none}
+.seek{position:relative;height:22px;display:flex;align-items:center;cursor:pointer}
+.seek .track{position:relative;width:100%;height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:visible;transition:height .12s}
+.seek:hover .track{height:7px}
+.seek .buf{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:rgba(255,255,255,.3);width:71%}
+.seek .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent);width:62%}
+.seek .knob{position:absolute;top:50%;left:62%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+.seek:hover .knob{opacity:1}
+.seek .tick{position:absolute;top:50%;width:2px;height:8px;background:rgba(255,255,255,.45);transform:translateY(-50%);border-radius:2px}
+.p-times{display:flex;justify-content:space-between;font-size:12px;color:#cfd2dc;margin-top:2px;font-variant-numeric:tabular-nums}
+.p-controls{display:flex;align-items:center;gap:6px;margin-top:10px}
+.pc{height:42px;min-width:42px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;justify-content:center;color:#e9ebf2;font-size:12.5px;font-weight:500}
+.pc:hover{background:rgba(255,255,255,.13)}
+.pc svg{width:17px;height:17px}
+.pc.big{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.14)}
+.pc.big:hover{background:rgba(255,255,255,.24)}
+.pc.big svg{width:19px;height:19px}
+.pc.on{background:rgba(255,138,31,.2);color:#ffb066}
+.p-spacer{flex:1}
+.vol{display:flex;align-items:center;gap:8px;padding:0 8px}
+.vol .vbar{width:76px;height:4px;border-radius:99px;background:rgba(255,255,255,.25);position:relative}
+.vol .vbar i{position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:99px;background:#fff}
+
+.p-panel{position:absolute;right:28px;bottom:106px;width:392px;border-radius:18px;overflow:hidden;z-index:12;
+  background:rgba(15,17,24,.9);backdrop-filter:blur(24px) saturate(1.3);box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.1);
+  display:none;animation:pop .14s ease}
+.p-panel.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pp-tabs{display:flex;padding:10px 10px 0;gap:4px}
+.pp-tabs button{flex:1;height:34px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.pp-tabs button.on{background:rgba(255,255,255,.1);color:#fff}
+.pp-head{padding:12px 16px 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700}
+.pp-list{max-height:252px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.pp-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13px}
+.pp-item:hover{background:rgba(255,255,255,.07)}
+.pp-item .flag{width:26px;height:18px;border-radius:3px;flex:0 0 26px;display:grid;place-items:center;font-size:10px;font-weight:800;background:#1c2230;color:#c7cbd8}
+.pp-item .flag.fa{background:#0f3d2e;color:#8ff0c4}
+.pp-item .flag.en{background:#1b2c4a;color:#9fc4ff}
+.pp-item .txt{flex:1;min-width:0}
+.pp-item .txt b{display:block;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-item .txt small{font-size:11px;color:var(--dim)}
+.pp-item .tick{width:16px;height:16px;color:var(--accent);opacity:0}
+.pp-item.sel .tick{opacity:1}
+.pp-foot{padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.pp-foot .sync{margin-left:auto;display:flex;gap:6px}
+.pp-foot .sync button{height:28px;padding:0 10px;border-radius:8px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:600}
+.pp-foot .sync button:hover{background:rgba(255,255,255,.16)}
+
+.toast{position:absolute;left:50%;top:26px;transform:translateX(-50%);z-index:60;padding:9px 18px;border-radius:999px;background:rgba(12,14,20,.9);backdrop-filter:blur(14px);
+  font-size:12.5px;box-shadow:0 0 0 1px rgba(255,255,255,.1);opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HOME ============ -->
+  <section class="screen on" id="home">
+    <div class="scroll">
+      <header class="topbar">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2c1.2 4.2-3.4 5.6-3.4 10.1A3.8 3.8 0 0 0 12 16a3.3 3.3 0 0 0 3.2-3.4c1.9 1.6 1.3 5.2-3.2 9.4 6.3-.8 9-5.2 9-9.4C21 7.4 16.4 4.6 12 2Z" fill="#ff8a1f"/></svg>
+          Kino
+        </div>
+        <nav class="tabs">
+          <a class="on" href="#">Home</a><a href="#">Library</a><a href="#">TV Shows</a><a href="#">Movies</a>
+        </nav>
+        <div class="top-right">
+          <div class="searchpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search movies, shows…</div>
+          <button class="iconbtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+        </div>
+      </header>
+
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="hero-eyebrow">Up Next · Season 2</div>
+          <img class="hero-logo" src="../assets/tt0903747-logo.png" alt="Breaking Bad">
+          <div class="metaline">
+            <span class="rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.9 21l1.2-6.8-5-4.9 6.9-1z"/></svg>9.5</span>
+            <i class="dot"></i><span>2008–2013</span><i class="dot"></i><span>5 Seasons</span><i class="dot"></i><span>Crime · Drama · Thriller</span>
+          </div>
+          <p>A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.</p>
+          <div class="hero-actions">
+            <button class="btn btn-accent" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Resume · S2 E1
+            </button>
+            <button class="btn btn-glass" data-open="tt0903747">Details</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-body">
+        <div class="row">
+          <div class="row-head"><h2>Continue Watching</h2><span>3 items</span></div>
+          <div class="row-strip">
+            <div class="cw-card" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
+              <img src="../assets/tt0903747-bg.jpg" alt="">
+              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+              <div class="cw-meta"><b>Breaking Bad</b><small>S2 E1 · Seven Thirty-Seven · 18m left</small></div>
+              <div class="cw-bar"><i style="width:62%"></i></div>
+            </div>
+            <div class="cw-card" data-play="movie" data-ep="Dune: Part Two">
+              <img src="../assets/tt15239678-bg.jpg" alt="">
+              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+              <div class="cw-meta"><b>Dune: Part Two</b><small>Movie · 2h 17m left</small></div>
+              <div class="cw-bar"><i style="width:17%"></i></div>
+            </div>
+            <div class="cw-card" data-play="sev" data-ep="S1 E6 · Hide and Seek">
+              <img src="../assets/tt11280740-bg.jpg" alt="">
+              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+              <div class="cw-meta"><b>Severance</b><small>S1 E6 · Hide and Seek · 29m left</small></div>
+              <div class="cw-bar"><i style="width:41%"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-head"><h2>TV Shows</h2><span>113 in library</span></div>
+          <div class="row-strip">
+            <div class="poster" data-open="tt0903747"><div class="art"><span class="badge-up">Up next</span><img src="../assets/tt0903747-poster.jpg" alt=""></div><div class="cap">Breaking Bad</div><div class="sub">5 seasons</div></div>
+            <div class="poster" data-open="tt11280740"><div class="art"><img src="../assets/tt11280740-poster.jpg" alt=""></div><div class="cap">Severance</div><div class="sub">2 seasons</div></div>
+            <div class="poster" data-open="tt3581920"><div class="art"><img src="../assets/tt3581920-poster.jpg" alt=""></div><div class="cap">The Last of Us</div><div class="sub">2 seasons</div></div>
+            <div class="poster" data-open="tt5753856"><div class="art"><img src="../assets/tt5753856-poster.jpg" alt=""></div><div class="cap">Dark</div><div class="sub">3 seasons</div></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-head"><h2>Movies</h2><span>1,042 in library</span></div>
+          <div class="row-strip">
+            <div class="poster" data-open="tt15239678"><div class="art"><img src="../assets/tt15239678-poster.jpg" alt=""></div><div class="cap">Dune: Part Two</div><div class="sub">2024</div></div>
+            <div class="poster" data-open="tt15398776"><div class="art"><img src="../assets/tt15398776-poster.jpg" alt=""></div><div class="cap">Oppenheimer</div><div class="sub">2023</div></div>
+            <div class="poster" data-open="tt0816692"><div class="art"><img src="../assets/tt0816692-poster.jpg" alt=""></div><div class="cap">Interstellar</div><div class="sub">2014</div></div>
+            <div class="poster" data-open="tt1877830"><div class="art"><img src="../assets/tt1877830-poster.jpg" alt=""></div><div class="cap">The Batman</div><div class="sub">2022</div></div>
+            <div class="poster" data-open="tt1856101"><div class="art"><img src="../assets/tt1856101-poster.jpg" alt=""></div><div class="cap">Blade Runner 2049</div><div class="sub">2017</div></div>
+            <div class="poster" data-open="tt2543164"><div class="art"><img src="../assets/tt2543164-poster.jpg" alt=""></div><div class="cap">Arrival</div><div class="sub">2016</div></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-head"><h2>Recently Added</h2><span>from WebDAV · reza2.kharbozepiazgoje.com</span></div>
+          <div class="row-strip">
+            <div class="poster" data-open="tt2543164"><div class="art"><span class="badge-up">New</span><img src="../assets/tt2543164-poster.jpg" alt=""></div><div class="cap">Arrival</div><div class="sub">2016</div></div>
+            <div class="poster" data-open="tt5753856"><div class="art"><span class="badge-up">New</span><img src="../assets/tt5753856-poster.jpg" alt=""></div><div class="cap">Dark</div><div class="sub">3 seasons</div></div>
+            <div class="poster" data-open="tt1856101"><div class="art"><span class="badge-up">New</span><img src="../assets/tt1856101-poster.jpg" alt=""></div><div class="cap">Blade Runner 2049</div><div class="sub">2017</div></div>
+            <div class="poster" data-open="tt1877830"><div class="art"><span class="badge-up">New</span><img src="../assets/tt1877830-poster.jpg" alt=""></div><div class="cap">The Batman</div><div class="sub">2022</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOW / DETAILS ============ -->
+  <section class="screen" id="show">
+    <div class="scroll" id="showScroll">
+      <button class="backbtn" id="showBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 5-7 7 7 7"/></svg>Back</button>
+      <div class="show-hero" id="showHero"></div>
+      <div class="show-wrap">
+        <div class="show-head">
+          <div class="show-poster"><img id="showPoster" alt=""></div>
+          <div class="show-info">
+            <div id="showLogoWrap"></div>
+            <div class="pills" id="showPills"></div>
+            <p class="show-desc" id="showDesc"></p>
+            <div class="show-actions">
+              <button class="btn btn-accent btn-sm" id="showPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Play S1 E1</span></button>
+              <button class="btn btn-glass btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Watched</button>
+              <button class="btn btn-glass btn-sm">Edit Metadata…</button>
+            </div>
+            <div class="castline" id="showCast"></div>
+          </div>
+        </div>
+
+        <div id="seasonsBlock">
+          <div class="sec-title"><h3>Seasons</h3><span id="seasonCount"></span></div>
+          <div class="seasons" id="seasons"></div>
+        </div>
+
+        <div id="epsBlock">
+          <div class="sec-title"><h3 id="epsTitle">Episodes</h3><span id="epsCount"></span></div>
+          <div id="episodes"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAYER ============ -->
+  <section class="screen" id="player">
+    <div class="pv" id="pv"></div>
+    <div class="shade-top"></div>
+    <div class="shade-bot"></div>
+
+    <div class="p-top">
+      <button class="p-back" id="playerBack" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="p-title" id="pTitle">Breaking Bad<small>S2 E1 · Seven Thirty-Seven</small></div>
+      <div class="upnext">
+        <img src="../assets/tt0903747-bg.jpg" alt="">
+        <div><b>Up next</b>S2 E2 · Grilled</div>
+      </div>
+    </div>
+
+    <div class="subline" id="subline"><span id="subtext">— والتر، باید حرف بزنیم.</span></div>
+
+    <div class="p-panel" id="subPanel">
+      <div class="pp-tabs">
+        <button class="on" data-tab="subs">Subtitles</button>
+        <button data-tab="audio">Audio</button>
+      </div>
+      <div id="subsTab">
+        <div class="pp-head">OpenSubtitles · 14 matches</div>
+        <div class="pp-list" id="subList">
+          <div class="pp-item" data-sub="off"><span class="flag">—</span><span class="txt"><b>Off</b></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="pp-item sel" data-sub="fa" data-text="— والتر، باید حرف بزنیم."><span class="flag fa">FA</span><span class="txt"><b>فارسی</b><small>OpenSubtitles · Persian · synced · 2 votes</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="pp-item" data-sub="fa2" data-text="— والتر، اول این کیسه رو بیار داخل."><span class="flag fa">FA</span><span class="txt"><b>فارسی</b><small>OpenSubtitles · Persian (2nd upload) · 1 vote</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="pp-item" data-sub="en" data-text="— Walt, we need to talk."><span class="flag en">EN</span><span class="txt"><b>English</b><small>OpenSubtitles · SRT · 1080p WEB-DL</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="pp-item" data-sub="embed"><span class="flag en">EN</span><span class="txt"><b>English</b><small>Embedded in file · PGS</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+        </div>
+        <div class="pp-foot">
+          <span>Sync</span>
+          <div class="sync"><button>−0.5s</button><button>+0.5s</button></div>
+          <span style="margin-left:8px">Appearance…</span>
+        </div>
+      </div>
+      <div id="audioTab" style="display:none">
+        <div class="pp-head">Audio tracks</div>
+        <div class="pp-list">
+          <div class="pp-item sel"><span class="flag">EN</span><span class="txt"><b>English</b><small>EAC3 5.1 · 640 kbps · default</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="pp-item"><span class="flag">FA</span><span class="txt"><b>فارسی</b><small>Commentary · AAC 2.0</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-bottom" id="pBottom">
+      <div class="seek" id="seek">
+        <div class="track">
+          <i class="buf"></i><i class="fill" id="seekFill"></i>
+          <span class="tick" style="left:12%"></span><span class="tick" style="left:38%"></span><span class="tick" style="left:76%"></span>
+          <span class="knob" id="seekKnob"></span>
+        </div>
+      </div>
+      <div class="p-times"><span id="tCur">00:00</span><span id="tTot">47:04</span></div>
+      <div class="p-controls">
+        <button class="pc big" id="ppPlay"><svg viewBox="0 0 24 24" fill="currentColor" id="ppIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" stroke-linecap="round"/></svg>10</button>
+        <button class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5l5 4h3v6h-3l-5 4z" fill="currentColor" stroke="none"/><path d="M9 9.5a4 4 0 0 0 0 5M6 7a7.5 7.5 0 0 0 0 10" stroke-linecap="round"/></svg>30</button>
+        <div class="vol">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:17px;height:17px"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5" stroke-linecap="round"/></svg>
+          <div class="vbar"><i></i></div>
+        </div>
+        <div class="p-spacer"></div>
+        <button class="pc on" id="subBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4M7 11h2" stroke-linecap="round"/></svg>Subtitles</button>
+        <button class="pc" id="audBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round"/></svg>Audio</button>
+        <button class="pc">1× Speed</button>
+        <button class="pc" title="Picture in picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
+        <button class="pc" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </section>
+</div>
+
+<script src="../assets/data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const K = window.KINO;
+const state = { view: 'home', showId: 'tt0903747', season: 1, playing: false, cur: 6, dur: 2824, sub: 'fa' };
+const fmt = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + String(s % 60).padStart(2, '0'); };
+
+function go(view) {
+  state.view = view;
+  ['home', 'show', 'player'].forEach(v => $('#' + v).classList.toggle('on', v === view));
+  if (view !== 'player') pause();
+}
+
+/* ---------- show screen ---------- */
+function openShow(id) {
+  const isShow = !!K.shows[id];
+  const d = isShow ? K.shows[id] : K.movies[id];
+  if (!d) return;
+  state.showId = id; state.season = 1;
+  $('#showHero').style.backgroundImage = `url("../assets/${id}-bg.jpg")`;
+  $('#showPoster').src = `../assets/${id}-poster.jpg`;
+  $('#showLogoWrap').innerHTML = isShow
+    ? `<img class="show-logo" src="../assets/${id}-logo.png" onerror="this.outerHTML='<div class=show-title>${d.title}</div>'">`
+    : `<div class="show-title">${d.title}</div>`;
+  const pills = [`<span class="pill hi">★ ${d.rating} IMDb</span>`, `<span class="pill">${d.year}</span>`];
+  if (isShow) pills.push(`<span class="pill">${d.nseasons} Season${d.nseasons > 1 ? 's' : ''}</span>`);
+  pills.push(`<span class="pill">${d.runtime}</span>`);
+  (d.genres || []).forEach(g => pills.push(`<span class="pill">${g}</span>`));
+  $('#showPills').innerHTML = pills.join('');
+  $('#showDesc').textContent = d.desc;
+  $('#showCast').innerHTML = `<b>Cast:</b> ${(d.cast || []).join(' · ')}`;
+  $('#showPlay span').textContent = isShow ? 'Play S1 E1' : 'Play Movie';
+  $('#showPlay').dataset.play = isShow ? 'show' : 'movieopen';
+  $('#showPlay').dataset.ep = isShow ? 'S1 E1 · ' + (d.seasons['1'][0][1]) : d.title;
+
+  if (isShow) {
+    $('#seasonsBlock').style.display = ''; $('#epsBlock').style.display = '';
+    $('#seasonCount').textContent = `${d.nseasons} seasons`;
+    let s = '';
+    for (let i = 1; i <= d.nseasons; i++) {
+      const has = !!d.seasons[String(i)];
+      s += `<div class="stile ${i === 1 ? 'on' : ''}" data-season="${i}">
+              <img src="../assets/${id}-poster.jpg" alt=""><span class="num">${i}</span><span class="lab">Season ${i}</span></div>`;
+    }
+    $('#seasons').innerHTML = s;
+    renderSeason(1);
+  } else {
+    $('#seasonsBlock').style.display = 'none'; $('#epsBlock').style.display = 'none';
+  }
+  $('#showScroll').scrollTop = 0;
+  go('show');
+  renderSeason = renderSeason.bind(null);
+  window._isShow = isShow;
+}
+
+function renderSeason(n) {
+  const d = K.shows[state.showId]; if (!d) return;
+  state.season = n;
+  document.querySelectorAll('.stile').forEach(t => t.classList.toggle('on', +t.dataset.season === n));
+  const eps = d.seasons[String(n)];
+  $('#epsTitle').textContent = `Season ${n} · Episodes`;
+  if (!eps) { $('#epsCount').textContent = ''; $('#episodes').innerHTML = `<div style="padding:18px;color:#7a7e8c;font-size:13px">Season ${n} episodes are in your library. (Design sketch loads episode data for Season 1–2 only.)</div>`; return; }
+  $('#epsCount').textContent = `${eps.length} episodes`;
+  const watched = n === 1 ? 3 : 0;
+  $('#episodes').innerHTML = eps.map((e, i) => {
+    const [num, title, rating, aired, ov, dur] = e;
+    const prog = i === watched - 1 ? 0.62 : (i < watched - 1 ? 1 : 0);
+    return `<div class="epli" data-play="ep" data-ep="S${n} E${num} · ${title.replace(/"/g, '&quot;')}">
+      <div class="epthumb"><img src="../assets/${state.showId}-bg.jpg" alt=""><div class="pl"><div class="plcircle"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div></div>${prog ? `<div class="pg"><i style="width:${prog * 100}%"></i></div>` : ''}</div>
+      <div class="epnum">${num}</div>
+      <div class="epinfo"><b>${title}</b>
+        <div class="epmeta"><span>S${n} E${num}</span>${rating ? `<span>★ ${rating}</span>` : ''}<span>${aired}</span><span>${dur}</span></div>
+        <p>${ov || 'No overview available.'}</p></div>
+      <div class="epcheck ${prog ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- player ---------- */
+let timer = null;
+function play(epLabel, show = 'Breaking Bad') {
+  $('#pTitle').innerHTML = `${show}<small>${epLabel}</small>`;
+  state.cur = 0; state.dur = 2824; state.playing = true;
+  $('#ppIcon').innerHTML = `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>`;
+  $('#pv').style.backgroundImage = 'url("../assets/tt0903747-bg.jpg")';
+  $('#playerBack').parentElement.parentElement; // noop
+  $('#subPanel').classList.remove('on');
+  go('player');
+  tick();
+  clearInterval(timer); timer = setInterval(() => { if (state.playing) { state.cur = Math.min(state.dur, state.cur + 1); tick(); } }, 1000);
+  $('#player').classList.add('on');
+  state.view = 'player';
+}
+function tick() {
+  const p = state.cur / state.dur * 100;
+  $('#seekFill').style.width = p + '%';
+  $('#seekKnob').style.left = p + '%';
+  $('#tCur').textContent = fmt(state.cur);
+  $('#tTot').textContent = fmt(state.dur);
+}
+function pause() { state.playing = false; clearInterval(timer); }
+function togglePlay() {
+  state.playing = !state.playing;
+  $('#ppIcon').innerHTML = state.playing ? `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>` : `<path d="M7 4.5v15l13-7.5z"/>`;
+  if (state.playing) { clearInterval(timer); timer = setInterval(() => { state.cur = Math.min(state.dur, state.cur + 1); tick(); }, 1000); }
+  else clearInterval(timer);
+}
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1500); }
+
+/* ---------- wiring ---------- */
+document.addEventListener('click', e => {
+  const openEl = e.target.closest('[data-open]');
+  if (openEl) { openShow(openEl.dataset.open); return; }
+  const playEl = e.target.closest('[data-play]');
+  if (playEl) {
+    if (playEl.dataset.play === 'movie') { play(playEl.dataset.ep, playEl.dataset.ep.includes('Dune') ? 'Dune: Part Two' : 'Severance'); return; }
+    if (playEl.dataset.play === 'sev') { play(playEl.dataset.ep, 'Severance'); return; }
+    const d = K.shows[state.showId] || K.shows['tt0903747'];
+    play(playEl.dataset.ep, d.title);
+    return;
+  }
+  const st = e.target.closest('.stile');
+  if (st) { renderSeason(+st.dataset.season); return; }
+  const tab = e.target.closest('.pp-tabs button');
+  if (tab) {
+    document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b === tab));
+    $('#subsTab').style.display = tab.dataset.tab === 'subs' ? '' : 'none';
+    $('#audioTab').style.display = tab.dataset.tab === 'audio' ? '' : 'none';
+    return;
+  }
+  const si = e.target.closest('.pp-item');
+  if (si) {
+    const list = si.parentElement;
+    if (list.id === 'subList') {
+      list.querySelectorAll('.pp-item').forEach(x => x.classList.remove('sel')); si.classList.add('sel');
+      const txt = si.dataset.text || '';
+      const sl = $('#subline');
+      if (!txt) { sl.style.visibility = 'hidden'; }
+      else {
+        sl.style.visibility = '';
+        $('#subtext').textContent = txt;
+        sl.classList.toggle('en', si.dataset.sub === 'en' || si.dataset.sub === 'embed');
+        sl.style.direction = si.dataset.sub.startsWith('fa') ? 'rtl' : 'ltr';
+      }
+      toast('Subtitle: ' + si.querySelector('b').textContent);
+    } else {
+      list.querySelectorAll('.pp-item').forEach(x => x.classList.remove('sel')); si.classList.add('sel');
+      toast('Audio: ' + si.querySelector('b').textContent);
+    }
+    return;
+  }
+});
+$('#showBack').onclick = () => go('home');
+$('#playerBack').onclick = () => go(state.showId && K.shows[state.showId] ? 'show' : 'home');
+$('#ppPlay').onclick = togglePlay;
+$('#subBtn').onclick = () => { const p = $('#subPanel'); p.classList.toggle('on'); const on = p.classList.contains('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'subs')); $('#subsTab').style.display = ''; $('#audioTab').style.display = 'none'; };
+$('#audBtn').onclick = () => { const p = $('#subPanel'); p.classList.add('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'audio')); $('#subsTab').style.display = 'none'; $('#audioTab').style.display = ''; };
+$('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); };
+$('#showPlay').dataset.play = 'ep';
+document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go('show'); else if (state.view === 'show') go('home'); } });
+
+/* deep-link hashes for screenshots */
+(function () {
+  const h = location.hash.slice(1);
+  if (h === 'show') openShow('tt0903747');
+  if (h === 'player') openShow('tt0903747');
+  if (h === 'player') { play('S2 E1 · Seven Thirty-Seven'); state.cur = 1750; tick(); }
+  if (h === 'subs') { openShow('tt0903747'); play('S2 E1 · Seven Thirty-Seven'); state.cur = 1750; tick(); $('#subPanel').classList.add('on'); }
+})();
+</script>
+</body>
+</html>

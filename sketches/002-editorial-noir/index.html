@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kino — sketch B · Editorial Noir</title>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-600.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"InstrumentSerif";src:url("../assets/fonts/instrumentserif-400.woff2") format("woff2");font-weight:400;font-style:normal}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-500.woff2") format("woff2");font-weight:500}
+
+:root{
+  --bg:#0c0b09; --bg2:#12110e; --ink:#efe9dd; --mut:#a09a8d; --dim:#7d776a;
+  --hair:rgba(239,233,221,.14); --hair2:rgba(239,233,221,.08); --accent:#d9a441; --accent2:#f0c26a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Inter",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+a{color:inherit;text-decoration:none}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.caps{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);font-weight:500}
+.serif{font-family:"InstrumentSerif",serif;font-weight:400;letter-spacing:-.005em}
+
+/* ---------- home: sidebar + main ---------- */
+#home{display:none}
+#home.on{display:flex}
+.side{flex:0 0 226px;height:100vh;border-right:1px solid var(--hair2);padding:30px 26px 24px;display:flex;flex-direction:column;position:relative;z-index:5;background:var(--bg)}
+.side .wordmark{font-family:"InstrumentSerif",serif;font-size:34px;line-height:1}
+.side .wm-sub{margin-top:6px;margin-bottom:44px}
+.snav{display:flex;flex-direction:column;gap:2px}
+.snav a{padding:9px 0;font-size:13px;color:var(--mut);display:flex;align-items:baseline;gap:12px;border-bottom:1px solid transparent}
+.snav a i{font-family:"InstrumentSerif",serif;font-style:normal;font-size:14px;color:var(--dim);width:20px}
+.snav a.on{color:var(--ink)}
+.snav a.on i{color:var(--accent)}
+.snav a:hover{color:var(--ink)}
+.side-foot{margin-top:auto;padding-top:18px;border-top:1px solid var(--hair2)}
+.side-foot b{display:block;font-size:12.5px;font-weight:500}
+.side-foot span{font-size:11px;color:var(--dim);display:block;margin-top:3px}
+.src{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:11px;color:var(--mut)}
+.src i{width:6px;height:6px;border-radius:50%;background:#7bc47f}
+
+.main{flex:1;min-width:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.main::-webkit-scrollbar{display:none}
+.main-head{display:flex;align-items:flex-end;justify-content:space-between;padding:34px 46px 0}
+.main-head h1{font-family:"InstrumentSerif",serif;font-weight:400;font-size:46px;line-height:1}
+.search{border-bottom:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:6px 0;width:230px;color:var(--dim);font-size:12px}
+.search svg{width:13px;height:13px}
+
+.hero{display:grid;grid-template-columns:minmax(360px,1fr) minmax(520px,1.15fr);gap:44px;padding:36px 46px 10px;align-items:center}
+.hero-copy .caps{margin-bottom:16px;color:var(--accent)}
+.hero-copy .serif{font-size:68px;line-height:.95;margin-bottom:18px}
+.hero-meta{display:flex;gap:18px;font-size:12px;color:var(--mut);padding:12px 0;border-top:1px solid var(--hair2);border-bottom:1px solid var(--hair2);margin-bottom:18px}
+.hero-meta b{color:var(--ink);font-weight:500}
+.hero-copy p{font-size:14px;line-height:1.7;color:#c2bdb1;max-width:460px;margin-bottom:22px}
+.links{display:flex;gap:26px;align-items:center}
+.ulink{font-family:"InstrumentSerif",serif;font-size:22px;border-bottom:1px solid var(--ink);padding-bottom:2px;display:inline-flex;gap:10px;align-items:center}
+.ulink.acc{border-color:var(--accent);color:var(--accent2)}
+.ulink:hover{opacity:.8}
+.tlink{font-size:12px;color:var(--mut);border-bottom:1px solid var(--hair);padding-bottom:2px}
+.wipe{width:100%;height:auto;overflow:hidden;border-radius:3px;position:relative;background:#181613}
+.wipe img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-art{position:relative}
+.hero-art .wipe{height:auto;aspect-ratio:16/9;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.hero-art::after{content:"";position:absolute;inset:14px -14px -14px 14px;border:1px solid var(--hair);z-index:-1;border-radius:3px}
+.hero-cap{display:flex;justify-content:space-between;margin-top:16px}
+.ep-count{font-family:"InstrumentSerif",serif;font-size:15px;color:var(--mut)}
+
+.band{padding:26px 46px 0}
+.band-head{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+.band-head h2{font-family:"InstrumentSerif",serif;font-weight:400;font-size:28px;line-height:1}
+.band-head span{font-size:11px;color:var(--dim)}
+.band-head .see{margin-left:auto;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--hair)}
+.cards{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.ccard{flex:0 0 268px;cursor:pointer}
+.ccard .wipe{height:auto;aspect-ratio:16/9}
+.ccard:hover .wipe img{opacity:.86}
+.ccard b{display:block;font-family:"InstrumentSerif",serif;font-weight:400;font-size:19px;margin-top:10px}
+.ccard small{font-size:11px;color:var(--mut);display:block;margin-top:3px}
+.pbar{height:2px;background:var(--hair2);margin-top:9px;position:relative}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+
+.pstrip{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+.pstrip::-webkit-scrollbar{display:none}
+.pcard{flex:0 0 138px;cursor:pointer}
+.pcard .wipe{width:138px;height:207px}
+.pcard:hover .wipe img{transform:scale(1.04)}
+.pcard .wipe img{transition:transform .3s ease}
+.pcard b{display:block;font-family:"InstrumentSerif",serif;font-weight:400;font-size:16.5px;margin-top:9px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-top:3px}
+.home-end{height:46px}
+
+/* ---------- show screen ---------- */
+#show .scroll{padding-bottom:60px}
+.backline{padding:22px 46px 0;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--mut)}
+.backline button{color:var(--mut)}
+.backline button:hover{color:var(--ink)}
+.backline i{font-style:normal;color:var(--dim)}
+.show-top{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:48px;padding:22px 46px 0}
+.show-kicker{margin-bottom:14px;color:var(--accent)}
+.show-title{font-family:"InstrumentSerif",serif;font-weight:400;font-size:74px;line-height:.9;letter-spacing:-.015em;margin-bottom:18px}
+.show-meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--mut);padding:13px 0;border-top:1px solid var(--hair2);border-bottom:1px solid var(--hair2)}
+.show-meta b{color:var(--ink);font-weight:500}
+.show-ov{font-size:14.5px;line-height:1.75;color:#c9c4b8;max-width:680px;margin:20px 0 10px}
+.cast{font-size:12px;color:var(--mut);margin-bottom:22px}
+.cast b{color:var(--dim);font-weight:500;margin-right:6px}
+.show-actions{display:flex;gap:22px;align-items:center;margin-bottom:8px}
+.ibtn{height:44px;padding:0 22px;background:var(--ink);color:#14120e;border-radius:2px;font-size:12.5px;font-weight:600;letter-spacing:.04em;display:inline-flex;align-items:center;gap:9px}
+.ibtn svg{width:13px;height:13px}
+.ibtn:hover{background:#fff}
+.obtn{height:44px;padding:0 18px;border:1px solid var(--hair);border-radius:2px;font-size:12.5px;color:var(--ink);display:inline-flex;align-items:center}
+.obtn:hover{border-color:var(--ink)}
+.show-side{padding-top:16px}
+.show-side .wipe{width:200px;height:300px}
+.show-side .wipe img{opacity:.92}
+.show-side .caps{margin-top:12px;line-height:1.7}
+
+.seasons-band{padding:34px 46px 0}
+.stabs{display:flex;gap:10px;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+.stabs::-webkit-scrollbar{display:none}
+.stab{flex:0 0 96px;height:96px;border:1px solid var(--hair);border-radius:2px;position:relative;cursor:pointer;transition:all .15s}
+.stab:hover{border-color:var(--ink)}
+.stab .n{position:absolute;left:12px;top:6px;font-family:"InstrumentSerif",serif;font-size:36px;line-height:1}
+.stab .l{position:absolute;left:12px;bottom:9px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.stab.on{background:var(--ink);border-color:var(--ink);color:#14120e}
+.stab.on .l{color:#5a554a}
+.eps-band{padding:6px 46px 0}
+.eprow{display:grid;grid-template-columns:56px 1fr auto;gap:22px;align-items:start;padding:18px 0;border-bottom:1px solid var(--hair2);cursor:pointer}
+.eprow:hover .ep-t{color:var(--accent2)}
+.eprow:first-child{border-top:1px solid var(--hair2)}
+.ep-i{font-family:"InstrumentSerif",serif;font-size:30px;line-height:1;color:var(--dim)}
+.eprow:hover .ep-i{color:var(--accent)}
+.ep-t{font-family:"InstrumentSerif",serif;font-size:21px;line-height:1.15;margin-bottom:6px;transition:color .15s}
+.ep-m{display:flex;gap:14px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+.ep-o{font-size:13px;line-height:1.65;color:#a9a498;max-width:740px}
+.ep-r{text-align:right;font-size:11px;color:var(--mut);min-width:74px;line-height:1.8}
+.ep-r .star{color:var(--accent2)}
+.wtag{display:inline-block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid var(--accent);padding-bottom:1px}
+.ep-pr{height:2px;width:56px;background:var(--hair2);margin-top:7px;margin-left:auto}
+.ep-pr i{display:block;height:100%;background:var(--accent)}
+
+/* ---------- player ---------- */
+#player{background:#000;z-index:40}
+.pv{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.78)}
+#player::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%),linear-gradient(to top,rgba(0,0,0,.88),transparent 34%),linear-gradient(to bottom,rgba(0,0,0,.62),transparent 18%)}
+.p-top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:18px;padding:26px 34px}
+.p-back{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d9d5c9}
+.p-back:hover{color:#fff}
+.p-back svg{width:15px;height:15px}
+.p-title{margin-left:14px;padding-left:18px;border-left:1px solid rgba(255,255,255,.22);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b9b5a9}
+.p-title b{color:#fff;font-weight:500}
+.p-next{margin-left:auto;text-align:right;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#cfcbc0}
+.p-next small{display:block;letter-spacing:.04em;text-transform:none;font-size:11.5px;color:#97938a;margin-top:3px}
+.subs{position:absolute;left:0;right:0;bottom:146px;z-index:5;display:flex;justify-content:center;pointer-events:none}
+.subs span{font-family:"Vazirmatn",sans-serif;font-size:32px;font-weight:500;line-height:1.8;color:#fff;direction:rtl;
+  text-shadow:0 2px 4px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.7)}
+.p-low{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0 34px 26px}
+.time-row{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.time-big{font-family:"InstrumentSerif",serif;font-size:34px;line-height:1}
+.time-tot{font-size:12px;color:#b5b1a6;letter-spacing:.04em}
+.time-row .sp{flex:1}
+.hint{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#8d897f}
+.track{position:relative;height:3px;background:rgba(255,255,255,.24);cursor:pointer;margin-bottom:18px}
+.track:hover{height:5px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent2)}
+.track .buf{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.18)}
+.track .knob{position:absolute;top:50%;width:11px;height:11px;background:#fff;border-radius:50%;transform:translate(-50%,-50%)}
+.track .tick{position:absolute;top:-3px;width:1px;height:9px;background:rgba(255,255,255,.4)}
+.prow{display:flex;align-items:center;gap:30px}
+.pctl{display:inline-flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#ddd9cd;padding:6px 0;border-bottom:1px solid transparent}
+.pctl:hover{color:#fff}
+.pctl.on{color:var(--accent2);border-color:var(--accent2)}
+.pctl svg{width:16px;height:16px}
+.pctl.play svg{width:20px;height:20px}
+.prow .sp{flex:1}
+
+.drawer{position:absolute;top:0;right:0;bottom:0;width:392px;z-index:20;background:#0f0e0b;border-left:1px solid var(--hair);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dr-head{padding:30px 28px 18px;border-bottom:1px solid var(--hair2)}
+.dr-head h3{font-family:"InstrumentSerif",serif;font-weight:400;font-size:30px;line-height:1;margin-bottom:4px}
+.dr-tabs{display:flex;gap:22px;margin-top:20px}
+.dr-tabs button{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding-bottom:8px;border-bottom:1px solid transparent}
+.dr-tabs button.on{color:var(--ink);border-color:var(--accent)}
+.dr-list{flex:1;overflow-y:auto;padding:10px 0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.dr-item{display:flex;align-items:center;gap:14px;padding:13px 28px;cursor:pointer}
+.dr-item:hover{background:rgba(255,255,255,.04)}
+.dr-radio{width:14px;height:14px;border-radius:50%;border:1px solid var(--dim);flex:0 0 14px;position:relative}
+.dr-item.sel .dr-radio{border-color:var(--accent)}
+.dr-item.sel .dr-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.dr-txt{flex:1;min-width:0}
+.dr-txt b{display:block;font-size:13px;font-weight:500}
+.dr-txt small{display:block;font-size:10.5px;letter-spacing:.06em;color:var(--dim);margin-top:3px}
+.dr-tag{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);border:1px solid var(--hair);padding:3px 6px;border-radius:2px}
+.dr-foot{border-top:1px solid var(--hair2);padding:16px 28px 24px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:11px;color:var(--mut)}
+.dr-foot button{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--hair);padding-bottom:1px}
+.dr-foot button:hover{border-color:var(--ink)}
+.dr-note{padding:10px 28px 0;font-size:10.5px;color:var(--dim);letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= HOME ================= -->
+  <section class="screen on" id="home">
+    <aside class="side">
+      <div class="wordmark">Kino</div>
+      <div class="caps wm-sub">Personal cinema</div>
+      <nav class="snav">
+        <a class="on" href="#"><i>01</i>Home</a>
+        <a href="#"><i>02</i>Movies</a>
+        <a href="#"><i>03</i>TV Shows</a>
+        <a href="#"><i>04</i>Search</a>
+        <a href="#"><i>05</i>Settings</a>
+      </nav>
+      <div class="side-foot">
+        <b>Reza</b><span>Profile · 1 device</span>
+        <div class="src"><i></i>WebDAV · streamhub</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-head">
+        <h1>Library</h1>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search movies, shows…</div>
+      </div>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="caps">Series · Up next · Season 2</div>
+          <div class="serif">Breaking Bad</div>
+          <div class="hero-meta">
+            <span>★ <b>9.5</b> IMDb</span><span><b>2008–2013</b></span><span><b>5</b> seasons</span><span>Crime · Drama · Thriller</span>
+          </div>
+          <p>A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.</p>
+          <div class="links">
+            <button class="ulink acc" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">Resume S2 E1 <span style="font-family:Inter;font-size:16px">→</span></button>
+            <button class="tlink" data-open="tt0903747">View details</button>
+          </div>
+        </div>
+        <div class="hero-art">
+          <div class="wipe" data-open="tt0903747"><img src="../assets/tt0903747-bg.jpg" alt=""></div>
+          <div class="hero-cap">
+            <span class="caps">S2 E1 — Seven Thirty-Seven</span>
+            <span class="ep-count">47 min · 67 episodes</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="band-head"><h2>Continue watching</h2><span>3 items</span></div>
+        <div class="cards">
+          <div class="ccard" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
+            <div class="wipe"><img src="../assets/tt0903747-bg.jpg" alt=""></div>
+            <b>Breaking Bad</b><small>S2 E1 · Seven Thirty-Seven · 18 min left</small>
+            <div class="pbar"><i style="width:62%"></i></div>
+          </div>
+          <div class="ccard" data-play="movie" data-ep="Dune: Part Two">
+            <div class="wipe"><img src="../assets/tt15239678-bg.jpg" alt=""></div>
+            <b>Dune: Part Two</b><small>Film · 2 h 17 min left</small>
+            <div class="pbar"><i style="width:17%"></i></div>
+          </div>
+          <div class="ccard" data-play="sev" data-ep="S1 E6 · Hide and Seek">
+            <div class="wipe"><img src="../assets/tt11280740-bg.jpg" alt=""></div>
+            <b>Severance</b><small>S1 E6 · Hide and Seek · 29 min left</small>
+            <div class="pbar"><i style="width:41%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="band-head"><h2>Television</h2><span>113 series</span><a class="see" href="#">See all</a></div>
+        <div class="pstrip">
+          <div class="pcard" data-open="tt0903747"><div class="wipe"><img src="../assets/tt0903747-poster.jpg" alt=""></div><b>Breaking Bad</b><small>5 seasons</small></div>
+          <div class="pcard" data-open="tt11280740"><div class="wipe"><img src="../assets/tt11280740-poster.jpg" alt=""></div><b>Severance</b><small>2 seasons</small></div>
+          <div class="pcard" data-open="tt3581920"><div class="wipe"><img src="../assets/tt3581920-poster.jpg" alt=""></div><b>The Last of Us</b><small>2 seasons</small></div>
+          <div class="pcard" data-open="tt5753856"><div class="wipe"><img src="../assets/tt5753856-poster.jpg" alt=""></div><b>Dark</b><small>3 seasons</small></div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="band-head"><h2>Films</h2><span>1,042 films</span><a class="see" href="#">See all</a></div>
+        <div class="pstrip">
+          <div class="pcard" data-open="tt15239678"><div class="wipe"><img src="../assets/tt15239678-poster.jpg" alt=""></div><b>Dune: Part Two</b><small>2024</small></div>
+          <div class="pcard" data-open="tt15398776"><div class="wipe"><img src="../assets/tt15398776-poster.jpg" alt=""></div><b>Oppenheimer</b><small>2023</small></div>
+          <div class="pcard" data-open="tt0816692"><div class="wipe"><img src="../assets/tt0816692-poster.jpg" alt=""></div><b>Interstellar</b><small>2014</small></div>
+          <div class="pcard" data-open="tt1877830"><div class="wipe"><img src="../assets/tt1877830-poster.jpg" alt=""></div><b>The Batman</b><small>2022</small></div>
+          <div class="pcard" data-open="tt1856101"><div class="wipe"><img src="../assets/tt1856101-poster.jpg" alt=""></div><b>Blade Runner 2049</b><small>2017</small></div>
+          <div class="pcard" data-open="tt2543164"><div class="wipe"><img src="../assets/tt2543164-poster.jpg" alt=""></div><b>Arrival</b><small>2016</small></div>
+        </div>
+      </section>
+      <div class="home-end"></div>
+    </main>
+  </section>
+
+  <!-- ================= SHOW ================= -->
+  <section class="screen" id="show">
+    <div class="scroll" id="showScroll">
+      <div class="backline"><button id="showBack">← Library</button><i>/</i><span id="crumb"></span></div>
+      <div class="show-top">
+        <div>
+          <div class="caps show-kicker" id="kicker"></div>
+          <h1 class="show-title" id="sTitle"></h1>
+          <div class="show-meta" id="sMeta"></div>
+          <p class="show-ov" id="sDesc"></p>
+          <div class="cast" id="sCast"></div>
+          <div class="show-actions">
+            <button class="ibtn" id="sPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Play S1 E1</span></button>
+            <button class="obtn">Mark watched</button>
+            <button class="obtn">Edit metadata</button>
+          </div>
+        </div>
+        <div class="show-side">
+          <div class="wipe"><img id="sPoster" alt=""></div>
+          <div class="caps" id="sSide"></div>
+        </div>
+      </div>
+
+      <div class="seasons-band" id="seasonsBand">
+        <div class="band-head"><h2>Seasons</h2><span id="sCount"></span></div>
+        <div class="stabs" id="stabs"></div>
+      </div>
+
+      <div class="eps-band" id="epsBand">
+        <div class="band-head" style="margin-top:34px"><h2 id="epsH">Episodes</h2><span id="epsC"></span></div>
+        <div id="eps"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER ================= -->
+  <section class="screen" id="player">
+    <div class="pv" id="pv"></div>
+    <div class="p-top">
+      <button class="p-back" id="playerBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4m0 0 6-6m-6 6 6 6"/></svg>Back</button>
+      <div class="p-title"><b id="pTitle">Breaking Bad</b> &nbsp;—&nbsp; <span id="pEp">S2 E1 · Seven Thirty-Seven</span></div>
+      <div class="p-next">Up next<small>S2 E2 — Grilled</small></div>
+    </div>
+
+    <div class="subs" id="subs"><span id="subtext">— والتر، باید حرف بزنیم.</span></div>
+
+    <aside class="drawer" id="drawer">
+      <div class="dr-head">
+        <h3 id="drTitle">Subtitles</h3>
+        <div class="dr-tabs">
+          <button class="on" data-tab="subs">Subtitles</button>
+          <button data-tab="audio">Audio</button>
+        </div>
+      </div>
+      <div class="dr-list" id="drList"></div>
+      <div class="dr-foot" id="drFoot">
+        <span>Sync</span>
+        <button>− 0.5s</button><button>+ 0.5s</button>
+        <button style="margin-left:auto">Appearance</button>
+      </div>
+      <div class="dr-note" id="drNote">OpenSubtitles · 14 matches for breaking.bad.s01e02.1080p</div>
+    </aside>
+
+    <div class="p-low">
+      <div class="time-row">
+        <span class="time-big" id="tCur">00:00</span>
+        <span class="time-tot">/ <span id="tTot">47:04</span></span>
+        <span class="sp"></span>
+        <span class="hint">Space — Play · F — Fullscreen · S — Subtitles</span>
+      </div>
+      <div class="track" id="track">
+        <i class="buf" style="width:71%"></i>
+        <i class="fill" id="fill" style="width:62%"></i>
+        <span class="tick" style="left:12%"></span><span class="tick" style="left:38%"></span><span class="tick" style="left:76%"></span>
+        <span class="knob" id="knob" style="left:62%"></span>
+      </div>
+      <div class="prow">
+        <button class="pctl play" id="ppPlay"><svg viewBox="0 0 24 24" fill="currentColor" id="ppIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="pctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 4 12l7 7M20 5l-7 7 7 7"/></svg>10</button>
+        <button class="pctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m13 5 7 7-7 7M4 5l7 7-7 7"/></svg>30</button>
+        <span class="sp"></span>
+        <button class="pctl on" id="subBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 14h4M13 14h4M7 11h2" stroke-linecap="round"/></svg>Subtitles</button>
+        <button class="pctl" id="audBtn">Audio · EAC3 5.1</button>
+        <button class="pctl">Speed 1.0×</button>
+        <button class="pctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="6" height="5" fill="currentColor" stroke="none"/></svg></button>
+        <button class="pctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const K = window.KINO;
+const state = { view: 'home', showId: 'tt0903747', season: 1, playing: false, cur: 0, dur: 2824, isShow: true };
+const fmt = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + String(s % 60).padStart(2, '0'); };
+
+function go(v) { state.view = v; ['home', 'show', 'player'].forEach(x => $('#' + x).classList.toggle('on', x === v)); if (v !== 'player') pause(); }
+
+function openShow(id) {
+  const isShow = !!K.shows[id];
+  const d = isShow ? K.shows[id] : K.movies[id];
+  if (!d) return;
+  state.showId = id; state.season = 1; state.isShow = isShow;
+  $('#crumb').textContent = d.title;
+  $('#kicker').textContent = (isShow ? 'Series' : 'Film') + ' · ' + d.genres.join(' · ');
+  $('#sTitle').textContent = d.title;
+  const meta = [`★ <b>${d.rating}</b> IMDb`, `<b>${d.year}</b>`];
+  if (isShow) meta.push(`<b>${d.nseasons}</b> seasons`);
+  meta.push(`${d.runtime}`);
+  $('#sMeta').innerHTML = meta.map(x => `<span>${x}</span>`).join('');
+  $('#sDesc').textContent = d.desc;
+  $('#sCast').innerHTML = `<b>Cast</b>${(d.cast || []).join(' · ')}`;
+  $('#sPoster').src = `../assets/${id}-poster.jpg`;
+  $('#sSide').innerHTML = isShow ? `${d.nseasons} seasons<br>${Object.keys(d.seasons).reduce((n, k) => n + d.seasons[k].length, 0)} episodes loaded<br>WebDAV · streamhub` : `${d.runtime}<br>WebDAV · streamhub`;
+  $('#sPlay span').textContent = isShow ? 'Play S1 E1' : 'Play film';
+  $('#sPlay').dataset.play = isShow ? 'ep' : 'movieopen';
+  $('#sPlay').dataset.ep = isShow ? 'S1 E1 · ' + d.seasons['1'][0][1] : d.title;
+  if (isShow) {
+    $('#seasonsBand').style.display = ''; $('#epsBand').style.display = '';
+    $('#sCount').textContent = `${d.nseasons} seasons`;
+    let html = '';
+    for (let i = 1; i <= d.nseasons; i++) html += `<div class="stab ${i === 1 ? 'on' : ''}" data-season="${i}"><span class="n">${String(i).padStart(2, '0')}</span><span class="l">Season ${i}</span></div>`;
+    $('#stabs').innerHTML = html;
+    renderSeason(1);
+  } else { $('#seasonsBand').style.display = 'none'; $('#epsBand').style.display = 'none'; }
+  $('#showScroll').scrollTop = 0;
+  go('show');
+}
+
+function renderSeason(n) {
+  const d = K.shows[state.showId]; if (!d) return;
+  state.season = n;
+  document.querySelectorAll('.stab').forEach(t => t.classList.toggle('on', +t.dataset.season === n));
+  const eps = d.seasons[String(n)];
+  $('#epsH').textContent = `Season ${n}`;
+  if (!eps) { $('#epsC').textContent = ''; $('#eps').innerHTML = `<div style="padding:26px 0;color:#7c766a;font-size:13px">Season ${n} is in your library. (Sketch loads episode data for Season 1–2 only.)</div>`; return; }
+  $('#epsC').textContent = `${eps.length} episodes`;
+  const watched = n === 1 ? 3 : 0;
+  $('#eps').innerHTML = eps.map((e, i) => {
+    const [num, title, rating, aired, ov, dur] = e;
+    const prog = i === watched - 1 ? 0.62 : (i < watched - 1 ? 1 : 0);
+    return `<div class="eprow" data-play="ep" data-ep="S${n} E${num} · ${title.replace(/"/g, '&quot;')}">
+      <div class="ep-i">${String(num).padStart(2, '0')}</div>
+      <div>
+        <div class="ep-t">${title}</div>
+        <div class="ep-m"><span>S${n} E${num}</span><span>${aired}</span><span>${dur}</span>${prog === 1 ? '<span class="wtag">Watched</span>' : ''}</div>
+        <div class="ep-o">${ov || ''}</div>
+      </div>
+      <div class="ep-r">${rating ? `<div class="star">★ ${rating}</div>` : ''}<div>${dur}</div>${prog && prog < 1 ? `<div class="ep-pr"><i style="width:${prog * 100}%"></i></div>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+/* player */
+let timer = null;
+function play(epLabel, show = 'Breaking Bad') {
+  $('#pTitle').textContent = show; $('#pEp').textContent = epLabel;
+  state.cur = 0; state.dur = 2824; state.playing = true; state.cur = 0;
+  $('#ppIcon').innerHTML = `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>`;
+  $('#pv').style.backgroundImage = 'url("../assets/tt0903747-bg.jpg")';
+  $('#drawer').classList.remove('on');
+  go('player'); tick();
+  clearInterval(timer); timer = setInterval(() => { if (state.playing) { state.cur = Math.min(state.dur, state.cur + 1); tick(); } }, 1000);
+}
+function tick() {
+  const p = state.cur / state.dur * 100;
+  $('#fill').style.width = p + '%'; $('#knob').style.left = p + '%';
+  $('#tCur').textContent = fmt(state.cur); $('#tTot').textContent = fmt(state.dur);
+}
+function pause() { state.playing = false; clearInterval(timer); }
+function togglePlay() {
+  state.playing = !state.playing;
+  $('#ppIcon').innerHTML = state.playing ? `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>` : `<path d="M7 4.5v15l13-7.5z"/>`;
+  clearInterval(timer);
+  if (state.playing) timer = setInterval(() => { state.cur = Math.min(state.dur, state.cur + 1); tick(); }, 1000);
+}
+
+const SUB_ITEMS = [
+  { id: 'off', name: 'Off', small: 'Hide subtitles', tag: '' },
+  { id: 'fa', name: 'فارسی', small: 'OpenSubtitles · Persian · synced', tag: '2 votes', text: '— والتر، باید حرف بزنیم.', sel: true },
+  { id: 'fa2', name: 'فارسی', small: 'OpenSubtitles · Persian (2nd upload)', tag: '1 vote', text: '— والتر، اول این کیسه رو بیار داخل.' },
+  { id: 'en', name: 'English', small: 'OpenSubtitles · SRT · 1080p WEB-DL', tag: '', text: '— Walt, we need to talk.' },
+  { id: 'embed', name: 'English', small: 'Embedded in file · PGS', tag: 'File', text: '— Walt, we need to talk.' },
+];
+const AUD_ITEMS = [
+  { id: 'a1', name: 'English', small: 'EAC3 5.1 · 640 kbps · default', tag: 'DD+', sel: true },
+  { id: 'a2', name: 'فارسی', small: 'Commentary · AAC 2.0', tag: 'ST' },
+];
+function renderDrawer(tab) {
+  document.querySelectorAll('.dr-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const items = tab === 'subs' ? SUB_ITEMS : AUD_ITEMS;
+  $('#drList').innerHTML = items.map(it => `<div class="dr-item ${it.sel ? 'sel' : ''}" data-id="${it.id}" data-tab="${tab}">
+    <span class="dr-radio"></span>
+    <span class="dr-txt"><b>${it.name}</b><small>${it.small}</small></span>
+    ${it.tag ? `<span class="dr-tag">${it.tag}</span>` : ''}</div>`).join('');
+  $('#drFoot').style.display = tab === 'subs' ? '' : 'none';
+  $('#drNote').textContent = tab === 'subs' ? 'OpenSubtitles · 14 matches for breaking.bad.s01e02.1080p' : 'Audio is decoded inside mpv — switch tracks without restarting playback.';
+  $('#drTitle').textContent = tab === 'subs' ? 'Subtitles' : 'Audio';
+}
+
+let toastT = null;
+function toast(msg) { /* editorial: flash the note line */
+  const n = $('#drNote'); n.dataset.old = n.dataset.old || n.textContent; n.textContent = msg; clearTimeout(toastT);
+  toastT = setTimeout(() => { n.textContent = n.dataset.old; }, 1600);
+}
+
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) { openShow(o.dataset.open); return; }
+  const p = e.target.closest('[data-play]');
+  if (p) {
+    const kind = p.dataset.play;
+    if (kind === 'movie') { play(p.dataset.ep, p.dataset.ep); return; }
+    if (kind === 'sev') { play(p.dataset.ep, 'Severance'); return; }
+    play(p.dataset.ep, K.shows[state.showId] && state.isShow ? K.shows[state.showId].title : 'Breaking Bad');
+    return;
+  }
+  const sb = e.target.closest('.stab');
+  if (sb) { renderSeason(+sb.dataset.season); return; }
+  const dt = e.target.closest('.dr-tabs button');
+  if (dt) { renderDrawer(dt.dataset.tab); return; }
+  const di = e.target.closest('.dr-item');
+  if (di) {
+    const tab = di.dataset.tab; const id = di.dataset.id;
+    const arr = tab === 'subs' ? SUB_ITEMS : AUD_ITEMS;
+    arr.forEach(x => x.sel = x.id === id);
+    renderDrawer(tab);
+    if (tab === 'subs') {
+      const it = arr.find(x => x.id === id);
+      if (!it.text) $('#subs').style.visibility = 'hidden';
+      else { $('#subs').style.visibility = ''; $('#subtext').textContent = it.text; $('#subs').style.direction = id.startsWith('fa') ? 'rtl' : 'ltr'; $('#subtext').style.fontFamily = id.startsWith('fa') ? 'Vazirmatn' : 'Inter'; $('#subtext').style.fontSize = id.startsWith('fa') ? '32px' : '26px'; $('#subtext').style.direction = id.startsWith('fa') ? 'rtl' : 'ltr'; }
+    } else toast('Audio → ' + arr.find(x => x.id === id).name);
+  }
+});
+$('#showBack').onclick = () => go('home');
+$('#playerBack').onclick = () => go(state.isShow ? 'show' : 'home');
+$('#ppPlay').onclick = togglePlay;
+$('#subBtn').onclick = () => { const d = $('#drawer'); const was = d.classList.contains('on'); d.classList.toggle('on'); if (!was) renderDrawer('subs'); };
+$('#audBtn').onclick = () => { const d = $('#drawer'); const was = d.classList.contains('on'); d.classList.add('on'); renderDrawer('audio'); };
+$('#ppPlay').dataset.play = ''; // noop
+$('#track').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); };
+document.addEventListener('keydown', e => {
+  if (state.view !== 'player') return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.key === 's' || e.key === 'S') $('#subBtn').click();
+  if (e.code === 'Escape') go(state.isShow ? 'show' : 'home');
+});
+
+(function () {
+  const h = location.hash.slice(1);
+  if (h === 'show') openShow('tt0903747');
+  if (h === 'player' || h === 'subs') {
+    openShow('tt0903747'); play('S2 E1 · Seven Thirty-Seven'); state.cur = 1750; tick();
+    if (h === 'subs') { $('#drawer').classList.add('on'); renderDrawer('subs'); }
+  }
+})();
+</script>
+</body>
+</html>

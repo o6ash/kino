@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kino — sketch C · Bento Dense</title>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"Inter";src:url("../assets/fonts/inter-600.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-800.woff2") format("woff2");font-weight:800}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/vazir-500.woff2") format("woff2");font-weight:500}
+
+:root{
+  --bg:#0a0d12; --panel:#111621; --panel2:#171d2b; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --fg:#eef1f6; --mut:#98a1b3; --dim:#6c7587; --accent:#6f9cff; --accent-ink:#071021; --ok:#3ddc97; --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Inter",system-ui,sans-serif;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+#home.on{display:flex}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* rail */
+.rail{flex:0 0 64px;height:100vh;background:#0c1018;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0 16px;gap:6px;z-index:5}
+.rail .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(140deg,#6f9cff,#a56bff);display:grid;place-items:center;margin-bottom:14px;box-shadow:0 6px 20px rgba(111,156,255,.35)}
+.rail .mark svg{width:18px;height:18px}
+.rbtn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--dim);position:relative}
+.rbtn svg{width:19px;height:19px}
+.rbtn:hover{color:#fff;background:rgba(255,255,255,.06)}
+.rbtn.on{color:#fff;background:rgba(111,156,255,.16)}
+.rbtn.on::before{content:"";position:absolute;left:-11px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--accent)}
+.rbtn.push{margin-top:auto}
+.rbtn .dot{position:absolute;top:9px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+.col{flex:1;min-width:0;height:100vh;display:flex;flex-direction:column}
+.top{flex:0 0 58px;display:flex;align-items:center;gap:16px;padding:0 26px;border-bottom:1px solid var(--line);background:rgba(10,13,18,.85);backdrop-filter:blur(12px);z-index:10}
+.top .ttl{font-family:"Manrope";font-weight:800;font-size:15px;letter-spacing:.01em;margin-right:6px}
+.tsearch{flex:1;max-width:420px;height:34px;border-radius:9px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--dim);font-size:12.5px}
+.tsearch svg{width:14px;height:14px}
+.tsearch kbd{margin-left:auto;font-family:inherit;font-size:10px;border:1px solid var(--line2);padding:2px 5px;border-radius:5px;color:var(--dim)}
+.top .sp{flex:1}
+.tbtn{height:32px;padding:0 11px;border-radius:8px;font-size:12px;color:var(--mut);display:inline-flex;align-items:center;gap:7px}
+.tbtn:hover{background:rgba(255,255,255,.06);color:#fff}
+.tbtn svg{width:15px;height:15px}
+.ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,#2c3a56,#1a2336);display:grid;place-items:center;font-size:11px;font-weight:600;color:#cbd5ea;border:1px solid var(--line2)}
+
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 26px 40px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+
+/* bento */
+.bento{display:grid;grid-template-columns:1.55fr 1fr 1fr;grid-template-rows:200px 200px;gap:14px;margin-bottom:26px}
+.tile{border-radius:var(--r);overflow:hidden;position:relative;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:border-color .15s, transform .15s}
+.tile:hover{border-color:var(--line2);transform:translateY(-1px)}
+.tile .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.tile .gr{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,9,14,.95) 8%,rgba(6,9,14,.4) 52%,rgba(6,9,14,.05) 100%)}
+.tile .in{position:absolute;left:16px;right:16px;bottom:14px;z-index:2}
+.tile .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:5px}
+.tile h3{font-family:"Manrope";font-weight:800;font-size:19px;letter-spacing:-.01em;margin-bottom:3px}
+.tile p{font-size:12px;color:#b6bfd0}
+.tile .prog{height:4px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:10px;overflow:hidden}
+.tile .prog i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.tile.big{grid-row:span 2}
+.tile.big .in{left:22px;right:22px;bottom:20px}
+.tile.big h3{font-size:30px}
+.tile.big p{font-size:13.5px}
+.tile.big .eyebrow{font-size:11px;margin-bottom:8px}
+.tile.big .playrow{display:flex;gap:10px;align-items:center;margin-top:14px}
+.pbtn{height:38px;padding:0 16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:8px}
+.pbtn svg{width:12px;height:12px}
+.pbtn:hover{filter:brightness(1.1)}
+.gbtn{height:38px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.12);font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;backdrop-filter:blur(10px)}
+.gbtn:hover{background:rgba(255,255,255,.2)}
+.tile.stat{background:linear-gradient(160deg,#141b2a,#0f141e);cursor:default;display:flex;flex-direction:column;padding:16px 18px}
+.tile.stat:hover{transform:none;border-color:var(--line)}
+.stat .row{display:flex;gap:10px;flex:1}
+.stat .cell{flex:1}
+.stat .cell b{display:block;font-family:"Manrope";font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.stat .cell span{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.stat .foot{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mut);padding-top:10px;border-top:1px solid var(--line)}
+.stat .foot i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.stat .foot em{margin-left:auto;font-style:normal;color:var(--dim)}
+
+/* section + grid */
+.shead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.shead h2{font-family:"Manrope";font-weight:800;font-size:17px}
+.chips{display:flex;gap:6px;margin-left:10px}
+.chip{height:28px;padding:0 11px;border-radius:8px;font-size:11.5px;font-weight:500;color:var(--mut);border:1px solid var(--line)}
+.chip.on{background:rgba(111,156,255,.14);border-color:rgba(111,156,255,.35);color:#c4d5ff}
+.chip:hover{color:#fff}
+.shead .sp{flex:1}
+.sort{font-size:11.5px;color:var(--mut);border:1px solid var(--line);height:28px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px 12px}
+.gcard{cursor:pointer}
+.gcard .art{position:relative;width:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#141a26}
+.gcard .art img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.gcard:hover .art img{transform:scale(1.05)}
+.gcard .art .hov{position:absolute;inset:0;background:linear-gradient(to top,rgba(5,8,13,.92),transparent 55%);opacity:0;transition:opacity .15s;display:flex;align-items:flex-end;padding:9px}
+.gcard:hover .art .hov{opacity:1}
+.gcard .hov .qb{width:30px;height:30px;border-radius:50%;background:var(--accent);display:grid;place-items:center;margin-left:auto}
+.gcard .hov .qb svg{width:11px;height:11px}
+.gcard .t{margin-top:7px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .s{font-size:10.5px;color:var(--dim);margin-top:2px;display:flex;gap:5px;align-items:center}
+.gcard .s .rt{color:var(--mut)}
+.pbar2{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}
+.pbar2 i{display:block;height:100%;background:var(--accent)}
+.badge{position:absolute;top:7px;left:7px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(9,12,18,.78);backdrop-filter:blur(6px);padding:3px 6px;border-radius:5px;color:#dbe4f7}
+
+/* ---------- show ---------- */
+#show .body{padding:0}
+.banner{position:relative;height:240px;background-size:cover;background-position:center 22%}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 2%,rgba(10,13,18,.55) 46%,rgba(10,13,18,.25))}
+.crumb{position:absolute;top:16px;left:22px;z-index:3;display:flex;align-items:center;gap:8px;font-size:12px;color:#c9d2e2}
+.crumb button{padding:6px 11px;border-radius:8px;background:rgba(9,12,18,.6);backdrop-filter:blur(8px);border:1px solid var(--line2)}
+.crumb button:hover{background:rgba(20,26,38,.85)}
+.shead2{position:relative;z-index:4;display:flex;gap:18px;align-items:flex-end;padding:0 26px;margin-top:-96px;margin-bottom:16px}
+.shead2 .poster{flex:0 0 112px;width:112px;height:168px;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55);border:1px solid var(--line2)}
+.shead2 .poster img{width:100%;height:100%;object-fit:cover}
+.shead2 .info{flex:1;min-width:0}
+.shead2 h1{font-family:"Manrope";font-weight:800;font-size:29px;letter-spacing:-.02em;margin-bottom:8px}
+.chiprow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.c2{font-size:11px;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.07);color:#c3cde0}
+.c2.acc{background:rgba(111,156,255,.16);color:#a9c1ff}
+.shead2 .ov{font-size:12.5px;line-height:1.6;color:#aeb8cb;max-width:800px;margin-bottom:10px}
+.acts{display:flex;gap:8px;align-items:center}
+.acts .pbtn{height:34px;font-size:12px}
+.acts .gbtn{height:34px;font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+
+.showgrid{display:grid;grid-template-columns:190px 1fr;gap:20px;padding:0 26px 40px;align-items:start}
+.slist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);position:sticky;top:0}
+.slist .h{padding:11px 13px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);font-weight:600}
+.sitem{padding:10px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--line);font-size:12.5px}
+.sitem:last-child{border-bottom:0}
+.sitem:hover{background:rgba(255,255,255,.04)}
+.sitem b{font-weight:500}
+.sitem small{margin-left:auto;font-size:10.5px;color:var(--dim)}
+.sitem.on{background:rgba(111,156,255,.13)}
+.sitem.on b{color:#b8cbff}
+.sitem.on small{color:#8ea6e8}
+
+.ephead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ephead h3{font-family:"Manrope";font-weight:800;font-size:15px}
+.ephead span{font-size:11.5px;color:var(--dim)}
+.eps{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ep{display:grid;grid-template-columns:34px 92px 1fr auto auto;gap:14px;align-items:center;padding:9px 14px 9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.ep:last-child{border-bottom:0}
+.ep:hover{background:rgba(255,255,255,.045)}
+.ep .n{font-size:12px;color:var(--dim);text-align:center;font-variant-numeric:tabular-nums}
+.ep .th{position:relative;width:92px;height:52px;border-radius:7px;overflow:hidden;background:#0d121b}
+.ep .th img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.ep .th .pp{position:absolute;inset:0;display:grid;place-items:center;opacity:0;background:rgba(4,7,11,.42)}
+.ep:hover .th .pp{opacity:1}
+.ep .th .pp svg{width:16px;height:16px}
+.ep .t b{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.ep .t p{font-size:11.5px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;max-width:640px}
+.ep .t .m{font-size:10.5px;color:var(--dim);margin-top:3px;display:flex;gap:8px}
+.ep .rt{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.ep .rt b{color:#ffd166;font-weight:600}
+.ep .ok{width:22px;color:var(--accent);opacity:0}
+.ep .ok.on{opacity:1}
+.ep .ok svg{width:15px;height:15px}
+.ep .dur{font-size:11px;color:var(--dim);text-align:right}
+
+/* ---------- player ---------- */
+#player{background:#000;z-index:40}
+.pv{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.72)}
+#player::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.66),transparent 17%),linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.35) 30%,transparent 52%)}
+.ptop{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:12px;padding:16px 22px}
+.ptop .pb{width:34px;height:34px;border-radius:9px;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);display:grid;place-items:center}
+.ptop .pb:hover{background:rgba(255,255,255,.16)}
+.ptop .pb svg{width:15px;height:15px}
+.ptop .tt b{display:block;font-size:13px;font-weight:600}
+.ptop .tt small{display:block;font-size:11px;color:#b6c0d2;margin-top:1px}
+.ptop .sp{flex:1}
+.ptop .chip2{height:30px;padding:0 10px;border-radius:8px;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);font-size:11px;color:#d5dcea;border:1px solid var(--line2)}
+.ptop .chip2:hover{background:rgba(255,255,255,.14)}
+
+.psub{position:absolute;left:0;right:0;bottom:132px;display:flex;justify-content:center;z-index:5;pointer-events:none}
+.psub span{font-family:"Vazirmatn";font-size:31px;font-weight:500;color:#fff;direction:rtl;line-height:1.8;
+  text-shadow:0 2px 3px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.7);padding:1px 14px;border-radius:6px}
+
+.pbarwrap{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0 22px 16px}
+.pseek{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ptime{font-size:11.5px;font-variant-numeric:tabular-nums;color:#dbe1ec;min-width:40px}
+.ptime.tot{color:#9aa4b5}
+.pslider{flex:1;position:relative;height:16px;display:flex;align-items:center;cursor:pointer}
+.pslider .tr{position:relative;width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.24)}
+.pslider .bf{position:absolute;left:0;top:0;bottom:0;width:70%;background:rgba(255,255,255,.2);border-radius:99px}
+.pslider .fl{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--accent);border-radius:99px}
+.pslider .kn{position:absolute;top:50%;left:62%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.pslider .tk{position:absolute;top:50%;width:2px;height:8px;background:rgba(255,255,255,.5);transform:translateY(-50%)}
+.pbtns{display:flex;align-items:center;gap:4px}
+.pb2{height:36px;min-width:36px;padding:0 9px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;font-weight:500;color:#e6ebf4}
+.pb2:hover{background:rgba(255,255,255,.13)}
+.pb2 svg{width:16px;height:16px}
+.pb2.primary{width:42px;height:42px;border-radius:50%;background:rgba(111,156,255,.95);color:#06102a}
+.pb2.primary:hover{background:#8fb3ff}
+.pb2.on{background:rgba(111,156,255,.24);color:#c6d8ff}
+.pb2.divider{margin-left:8px;position:relative}
+.pb2.divider::before{content:"";position:absolute;left:-6px;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.16)}
+.pbtns .sp{flex:1}
+
+.pmenu{position:absolute;right:22px;bottom:100px;width:400px;z-index:14;border-radius:14px;background:rgba(15,19,28,.94);backdrop-filter:blur(22px);
+  border:1px solid var(--line2);box-shadow:0 24px 70px rgba(0,0,0,.6);display:none;overflow:hidden}
+.pmenu.on{display:block}
+.pm-search{margin:12px 12px 6px;height:32px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--dim);font-size:11.5px}
+.pm-search svg{width:13px;height:13px}
+.pm-chips{display:flex;gap:6px;padding:6px 12px 10px}
+.pm-chips button{height:24px;padding:0 9px;border-radius:6px;font-size:10.5px;font-weight:600;background:rgba(255,255,255,.06);color:var(--mut)}
+.pm-chips button.on{background:rgba(111,156,255,.2);color:#c2d5ff}
+.pm-list{max-height:236px;overflow-y:auto;padding:0 6px 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.pm-item{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:8px;cursor:pointer;font-size:12.5px}
+.pm-item:hover{background:rgba(255,255,255,.06)}
+.pm-item .lg{width:28px;height:20px;border-radius:4px;display:grid;place-items:center;font-size:9px;font-weight:700;background:#1d2534;color:#b9c4d8;flex:0 0 28px}
+.pm-item .lg.fa{background:#123a2f;color:#8ff0c4}
+.pm-item .lg.en{background:#1b2f52;color:#9fc4ff}
+.pm-item .tx{flex:1;min-width:0}
+.pm-item .tx b{display:block;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-item .tx small{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
+.pm-item .ck{width:14px;height:14px;color:var(--accent);opacity:0}
+.pm-item.sel .ck{opacity:1}
+.pm-foot{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--mut)}
+.pm-foot button{height:24px;padding:0 8px;border-radius:6px;background:rgba(255,255,255,.07);font-size:10.5px;font-weight:600}
+.pm-foot .sp{flex:1}
+.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:60;padding:8px 15px;border-radius:9px;background:rgba(13,17,25,.94);border:1px solid var(--line2);font-size:11.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= HOME ================= -->
+  <section class="screen on" id="home">
+    <aside class="rail">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+      <button class="rbtn on" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+      <button class="rbtn" title="Movies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg></button>
+      <button class="rbtn" title="TV Shows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="m8 2.5 4 3.5 4-3.5"/></svg></button>
+      <button class="rbtn" title="Downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg><i class="dot"></i></button>
+      <button class="rbtn push" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+    </aside>
+
+    <div class="col">
+      <header class="top">
+        <span class="ttl">Kino</span>
+        <div class="tsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search library…<kbd>Ctrl K</kbd></div>
+        <span class="sp"></span>
+        <button class="tbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 0 1 9 9v4a2 2 0 0 1-2 2h-2v-7h4M3 16v-4a9 9 0 0 1 9-9m0 17a9 9 0 0 0 9-9"/></svg>Server</button>
+        <button class="tbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Filters</button>
+        <div class="ava">R</div>
+      </header>
+
+      <div class="body">
+        <div class="bento">
+          <div class="tile big" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
+            <img class="bg" src="../assets/tt0903747-bg.jpg" alt=""><div class="gr"></div>
+            <div class="in">
+              <div class="eyebrow">Continue watching · Up next</div>
+              <h3>Breaking Bad</h3>
+              <p>S2 E1 · Seven Thirty-Seven · 18 min left</p>
+              <div class="prog"><i style="width:62%"></i></div>
+              <div class="playrow"><button class="pbtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Resume</button><button class="gbtn" data-open="tt0903747">Details</button></div>
+            </div>
+          </div>
+          <div class="tile" data-play="movie" data-ep="Dune: Part Two">
+            <img class="bg" src="../assets/tt15239678-bg.jpg" alt=""><div class="gr"></div>
+            <div class="in"><div class="eyebrow">Film · 17% watched</div><h3>Dune: Part Two</h3><p>2024 · 2h 46m · ★ 8.4</p><div class="prog"><i style="width:17%"></i></div></div>
+          </div>
+          <div class="tile" data-play="sev" data-ep="S1 E6 · Hide and Seek">
+            <img class="bg" src="../assets/tt11280740-bg.jpg" alt=""><div class="gr"></div>
+            <div class="in"><div class="eyebrow">Series · S1 E6</div><h3>Severance</h3><p>Hide and Seek · 29 min left</p><div class="prog"><i style="width:41%"></i></div></div>
+          </div>
+          <div class="tile stat">
+            <div class="row">
+              <div class="cell"><b>1,042</b><span>Films</span></div>
+              <div class="cell"><b>113</b><span>Series</span></div>
+              <div class="cell"><b>2.4 TB</b><span>Library</span></div>
+            </div>
+            <div class="foot"><i></i>WebDAV · synced 2 min ago <em>2.4 TB free on server</em></div>
+          </div>
+          <div class="tile stat" style="background:linear-gradient(160deg,#151c2c,#101623)">
+            <div class="row" style="flex-direction:column;gap:10px">
+              <div style="display:flex;align-items:center;gap:10px"><img src="../assets/tt3581920-poster.jpg" style="width:34px;height:50px;object-fit:cover;border-radius:5px" alt=""><div><b style="font-family:Manrope;font-size:13px;display:block">The Last of Us</b><span style="font-size:11px;color:var(--dim)">S1 E3 added · 2 h ago</span></div></div>
+              <div style="display:flex;align-items:center;gap:10px"><img src="../assets/tt5753856-poster.jpg" style="width:34px;height:50px;object-fit:cover;border-radius:5px" alt=""><div><b style="font-family:Manrope;font-size:13px;display:block">Dark</b><span style="font-size:11px;color:var(--dim)">S3 E8 added · yesterday</span></div></div>
+            </div>
+            <div class="foot"><i></i>Recently added <em>See all</em></div>
+          </div>
+        </div>
+
+        <div class="shead">
+          <h2>Recently added</h2>
+          <div class="chips"><button class="chip on">All</button><button class="chip">Films</button><button class="chip">Series</button><button class="chip">Unwatched</button></div>
+          <span class="sp"></span>
+          <button class="sort">Recently added ▾</button>
+        </div>
+
+        <div class="grid">
+          <div class="gcard" data-open="tt0903747"><div class="art"><span class="badge">Up next</span><img src="../assets/tt0903747-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div><div class="pbar2"><i style="width:62%"></i></div></div><div class="t">Breaking Bad</div><div class="s"><span class="rt">★ 9.5</span>· 5 seasons</div></div>
+          <div class="gcard" data-open="tt11280740"><div class="art"><img src="../assets/tt11280740-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div><div class="pbar2"><i style="width:41%"></i></div></div><div class="t">Severance</div><div class="s"><span class="rt">★ 8.7</span>· 2 seasons</div></div>
+          <div class="gcard" data-open="tt3581920"><div class="art"><img src="../assets/tt3581920-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div></div><div class="t">The Last of Us</div><div class="s"><span class="rt">★ 8.7</span>· 2 seasons</div></div>
+          <div class="gcard" data-open="tt5753856"><div class="art"><img src="../assets/tt5753856-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div></div><div class="t">Dark</div><div class="s"><span class="rt">★ 8.7</span>· 3 seasons</div></div>
+          <div class="gcard" data-open="tt15239678"><div class="art"><span class="badge">New</span><img src="../assets/tt15239678-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div><div class="pbar2"><i style="width:17%"></i></div></div><div class="t">Dune: Part Two</div><div class="s"><span class="rt">★ 8.4</span>· 2024</div></div>
+          <div class="gcard" data-open="tt15398776"><div class="art"><img src="../assets/tt15398776-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div></div><div class="t">Oppenheimer</div><div class="s"><span class="rt">★ 8.3</span>· 2023</div></div>
+          <div class="gcard" data-open="tt0816692"><div class="art"><img src="../assets/tt0816692-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div></div><div class="t">Interstellar</div><div class="s"><span class="rt">★ 8.7</span>· 2014</div></div>
+          <div class="gcard" data-open="tt1877830"><div class="art"><img src="../assets/tt1877830-poster.jpg" alt=""><div class="hov"><span class="qb"><svg viewBox="0 0 24 24" fill="#06102a"><path d="M7 4.5v15l13-7.5z"/></svg></span></div></div><div class="t">The Batman</div><div class="s"><span class="rt">★ 7.8</span>· 2022</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHOW ================= -->
+  <section class="screen" id="show">
+    <div class="body" id="showBody">
+      <div class="banner" id="banner">
+        <div class="crumb"><button id="showBack">← Back</button><span id="crumb"></span></div>
+      </div>
+      <div class="shead2">
+        <div class="poster"><img id="sPoster" alt=""></div>
+        <div class="info">
+          <h1 id="sTitle"></h1>
+          <div class="chiprow" id="sChips"></div>
+          <p class="ov" id="sDesc"></p>
+          <div class="acts">
+            <button class="pbtn" id="sPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Play S1 E1</span></button>
+            <button class="gbtn">✓ Watched</button>
+            <button class="gbtn">Edit metadata</button>
+            <span style="font-size:11px;color:var(--dim);margin-left:6px" id="sCast"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="showgrid" id="showgrid">
+        <div class="slist" id="slist"></div>
+        <div>
+          <div class="ephead"><h3 id="epsH">Season 1</h3><span id="epsC"></span></div>
+          <div class="eps" id="eps"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER ================= -->
+  <section class="screen" id="player">
+    <div class="pv" id="pv"></div>
+    <div class="ptop">
+      <button class="pb" id="playerBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="tt"><b id="pTitle">Breaking Bad</b><small id="pEp">S2 E1 · Seven Thirty-Seven</small></div>
+      <span class="sp"></span>
+      <button class="chip2">Up next · S2 E2</button>
+      <button class="chip2">Skip intro</button>
+    </div>
+
+    <div class="psub" id="psub"><span id="subtext">— والتر، باید حرف بزنیم.</span></div>
+
+    <div class="pmenu" id="pmenu">
+      <div class="pm-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Filter subtitles…</div>
+      <div class="pm-chips">
+        <button class="on" data-f="all">All</button><button data-f="fa">فارسی</button><button data-f="en">English</button><button data-f="file">In file</button>
+      </div>
+      <div class="pm-list" id="pmList"></div>
+      <div class="pm-foot"><span>Sync</span><button>−0.5s</button><button>+0.5s</button><span class="sp"></span><button>Appearance</button></div>
+    </div>
+
+    <div class="pbarwrap" id="pbarwrap">
+      <div class="pseek">
+        <span class="ptime" id="tCur">00:00</span>
+        <div class="pslider" id="pslider">
+          <div class="tr"><i class="bf"></i><i class="fl" id="fl"></i><span class="kn" id="kn"></span>
+            <span class="tk" style="left:12%"></span><span class="tk" style="left:38%"></span><span class="tk" style="left:76%"></span></div>
+        </div>
+        <span class="ptime tot" id="tTot">47:04</span>
+      </div>
+      <div class="pbtns">
+        <button class="pb2 primary" id="ppPlay"><svg viewBox="0 0 24 24" fill="currentColor" id="ppIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="pb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 4 12l7 7M20 5l-7 7 7 7"/></svg>10s</button>
+        <button class="pb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m13 5 7 7-7 7M4 5l7 7-7 7"/></svg>30s</button>
+        <button class="pb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round"/></svg></button>
+        <span class="sp"></span>
+        <button class="pb2 on divider" id="subBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4M7 11h2" stroke-linecap="round"/></svg>Subtitles · FA</button>
+        <button class="pb2" id="audBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round"/></svg>Audio</button>
+        <button class="pb2">1.0×</button>
+        <button class="pb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
+        <button class="pb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </section>
+</div>
+
+<script src="../assets/data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const K = window.KINO;
+const state = { view: 'home', showId: 'tt0903747', season: 1, playing: false, cur: 0, dur: 2824, isShow: true };
+const fmt = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + String(s % 60).padStart(2, '0'); };
+
+function go(v) { state.view = v; ['home', 'show', 'player'].forEach(x => $('#' + x).classList.toggle('on', x === v)); if (v !== 'player') pause(); }
+
+function openShow(id) {
+  const isShow = !!K.shows[id];
+  const d = isShow ? K.shows[id] : K.movies[id];
+  if (!d) return;
+  state.showId = id; state.season = 1; state.isShow = isShow;
+  $('#banner').style.backgroundImage = `url("../assets/${id}-bg.jpg")`;
+  $('#crumb').textContent = d.title;
+  $('#sPoster').src = `../assets/${id}-poster.jpg`;
+  $('#sTitle').textContent = d.title;
+  const chips = [`<span class="c2 acc">★ ${d.rating} IMDb</span>`, `<span class="c2">${d.year}</span>`];
+  if (isShow) chips.push(`<span class="c2">${d.nseasons} seasons</span>`);
+  chips.push(`<span class="c2">${d.runtime}</span>`);
+  d.genres.forEach(g => chips.push(`<span class="c2">${g}</span>`));
+  chips.push(`<span class="c2" style="background:rgba(61,220,151,.12);color:#8ff0c4">CC · Subtitles available</span>`);
+  $('#sChips').innerHTML = chips.join('');
+  $('#sDesc').textContent = d.desc;
+  $('#sCast').textContent = 'Cast: ' + d.cast.join(', ');
+  $('#sPlay span').textContent = isShow ? 'Play S1 E1' : 'Play film';
+  $('#sPlay').dataset.play = isShow ? 'ep' : 'movieopen';
+  $('#sPlay').dataset.ep = isShow ? 'S1 E1 · ' + d.seasons['1'][0][1] : d.title;
+  if (isShow) {
+    $('#showgrid').style.display = '';
+    let sl = `<div class="h">Seasons · ${d.nseasons}</div>`;
+    for (let i = 1; i <= d.nseasons; i++) sl += `<div class="sitem ${i === 1 ? 'on' : ''}" data-season="${i}"><b>Season ${i}</b><small>${d.seasons[String(i)] ? d.seasons[String(i)].length + ' ep' : ''}</small></div>`;
+    $('#slist').innerHTML = sl;
+    renderSeason(1);
+  } else { $('#showgrid').style.display = 'none'; }
+  $('#showBody').scrollTop = 0;
+  go('show');
+}
+
+function renderSeason(n) {
+  const d = K.shows[state.showId]; if (!d) return;
+  state.season = n;
+  document.querySelectorAll('.sitem').forEach(t => t.classList.toggle('on', +t.dataset.season === n));
+  const eps = d.seasons[String(n)];
+  $('#epsH').textContent = `Season ${n}`;
+  if (!eps) { $('#epsC').textContent = ''; $('#eps').innerHTML = `<div style="padding:22px 16px;color:#8a93a5;font-size:12.5px">Season ${n} is in your library. (Sketch loads episode data for Season 1–2 only.)</div>`; return; }
+  $('#epsC').textContent = `${eps.length} episodes`;
+  const watched = n === 1 ? 3 : 0;
+  $('#eps').innerHTML = eps.map((e, i) => {
+    const [num, title, rating, aired, ov, dur] = e;
+    const prog = i === watched - 1 ? 0.62 : (i < watched - 1 ? 1 : 0);
+    return `<div class="ep" data-play="ep" data-ep="S${n} E${num} · ${title.replace(/"/g, '&quot;')}">
+      <div class="n">${num}</div>
+      <div class="th"><img src="../assets/${state.showId}-bg.jpg" alt=""><div class="pp"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>${prog && prog < 1 ? `<div class="pbar2"><i style="width:${prog * 100}%"></i></div>` : ''}</div>
+      <div class="t"><b>${title}</b><p>${ov || ''}</p><div class="m"><span>S${n} E${num}</span><span>${aired}</span></div></div>
+      <div class="rt">${rating ? `<b>★ ${rating}</b>` : ''}</div>
+      <div class="ok ${prog ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
+    </div>`;
+  }).join('');
+}
+
+/* player */
+let timer = null;
+function play(epLabel, show = 'Breaking Bad') {
+  $('#pTitle').textContent = show; $('#pEp').textContent = epLabel;
+  state.cur = 0; state.dur = 2824; state.playing = true;
+  $('#ppIcon').innerHTML = `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>`;
+  $('#pv').style.backgroundImage = 'url("../assets/tt0903747-bg.jpg")';
+  $('#pmenu').classList.remove('on');
+  go('player'); tick();
+  clearInterval(timer); timer = setInterval(() => { if (state.playing) { state.cur = Math.min(state.dur, state.cur + 1); tick(); } }, 1000);
+}
+function tick() { const p = state.cur / state.dur * 100; $('#fl').style.width = p + '%'; $('#kn').style.left = p + '%'; $('#tCur').textContent = fmt(state.cur); $('#tTot').textContent = fmt(state.dur); }
+function pause() { state.playing = false; clearInterval(timer); }
+function togglePlay() {
+  state.playing = !state.playing;
+  $('#ppIcon').innerHTML = state.playing ? `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>` : `<path d="M7 4.5v15l13-7.5z"/>`;
+  clearInterval(timer);
+  if (state.playing) timer = setInterval(() => { state.cur = Math.min(state.dur, state.cur + 1); tick(); }, 1000);
+}
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1400); }
+
+const SUBS = [
+  { id: 'off', lg: '—', name: 'Off', small: 'Hide subtitles', f: 'all' },
+  { id: 'fa', lg: 'FA', cls: 'fa', name: 'فارسی', small: 'OpenSubtitles · Persian · synced · 2 votes', f: 'fa', sel: true, text: '— والتر، باید حرف بزنیم.', rtl: true },
+  { id: 'fa2', lg: 'FA', cls: 'fa', name: 'فارسی', small: 'OpenSubtitles · Persian (2nd upload) · 1 vote', f: 'fa', text: '— والتر، اول این کیسه رو بیار داخل.', rtl: true },
+  { id: 'en', lg: 'EN', cls: 'en', name: 'English', small: 'OpenSubtitles · SRT · 1080p WEB-DL', f: 'en', text: '— Walt, we need to talk.' },
+  { id: 'embed', lg: 'EN', cls: 'en', name: 'English', small: 'Embedded in file · PGS', f: 'file', text: '— Walt, we need to talk.' },
+];
+let subFilter = 'all';
+function renderSubs() {
+  $('#pmList').innerHTML = SUBS.filter(s => subFilter === 'all' || s.f === subFilter || (subFilter === 'en' && s.f === 'file' && false)).map(s =>
+    `<div class="pm-item ${s.sel ? 'sel' : ''}" data-id="${s.id}"><span class="lg ${s.cls || ''}">${s.lg}</span>
+      <span class="tx"><b>${s.name}</b><small>${s.small}</small></span>
+      <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg></div>`).join('');
+}
+const AUD = [{ id: 'a1', lg: 'EN', cls: 'en', name: 'English · EAC3 5.1', small: '640 kbps · default', sel: true }, { id: 'a2', lg: 'FA', cls: 'fa', name: 'فارسی', small: 'Commentary · AAC 2.0' }];
+function renderAudio() {
+  $('#pmList').innerHTML = AUD.map(s => `<div class="pm-item ${s.sel ? 'sel' : ''}" data-aid="${s.id}"><span class="lg ${s.cls}">${s.lg}</span><span class="tx"><b>${s.name}</b><small>${s.small}</small></span><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg></div>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) { openShow(o.dataset.open); return; }
+  const p = e.target.closest('[data-play]');
+  if (p) {
+    if (p.dataset.play === 'movie') { play(p.dataset.ep, p.dataset.ep); return; }
+    if (p.dataset.play === 'sev') { play(p.dataset.ep, 'Severance'); return; }
+    play(p.dataset.ep, state.isShow && K.shows[state.showId] ? K.shows[state.showId].title : 'Breaking Bad');
+    return;
+  }
+  const si = e.target.closest('.sitem');
+  if (si) { renderSeason(+si.dataset.season); return; }
+  const f = e.target.closest('.pm-chips button');
+  if (f) { document.querySelectorAll('.pm-chips button').forEach(b => b.classList.toggle('on', b === f)); subFilter = f.dataset.f; renderSubs(); return; }
+  const mi = e.target.closest('.pm-item');
+  if (mi && mi.dataset.id) {
+    const it = SUBS.find(s => s.id === mi.dataset.id);
+    SUBS.forEach(s => s.sel = s === it); renderSubs();
+    const ps = $('#psub');
+    if (!it.text) ps.style.visibility = 'hidden';
+    else {
+      ps.style.visibility = ''; $('#subtext').textContent = it.text;
+      $('#subtext').style.fontFamily = it.rtl ? 'Vazirmatn' : 'Inter';
+      $('#subtext').style.fontSize = it.rtl ? '31px' : '25px';
+      $('#subtext').style.direction = it.rtl ? 'rtl' : 'ltr';
+    }
+    $('#subBtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4M7 11h2" stroke-linecap="round"/></svg>Subtitles${it.id === 'off' ? '' : ' · ' + it.lg}`;
+  }
+  const ai = e.target.closest('.pm-item');
+  if (ai && ai.dataset.aid) { AUD.forEach(s => s.sel = s.id === ai.dataset.aid); renderAudio(); toast('Audio: ' + AUD.find(s => s.sel).name); }
+});
+$('#showBack').onclick = () => go('home');
+$('#playerBack').onclick = () => go(state.isShow ? 'show' : 'home');
+$('#ppPlay').onclick = togglePlay;
+$('#subBtn').onclick = () => { const m = $('#pmenu'); const on = m.classList.toggle('on'); if (on) { subFilter = 'all'; document.querySelectorAll('.pm-chips button').forEach(b => b.classList.toggle('on', b.dataset.f === 'all')); renderSubs(); } toast('Subtitles'); };
+$('#audBtn').onclick = () => { $('#pmenu').classList.add('on'); renderAudio(); };
+$('#pslider').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); };
+$('#ppPlay').dataset.play = '';
+document.addEventListener('keydown', e => {
+  if (state.view !== 'player') return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.key === 's' || e.key === 'S') $('#subBtn').click();
+  if (e.code === 'Escape') go(state.isShow ? 'show' : 'home');
+});
+
+(function () {
+  const h = location.hash.slice(1);
+  if (h === 'show') openShow('tt0903747');
+  if (h === 'player' || h === 'subs') {
+    openShow('tt0903747'); play('S2 E1 · Seven Thirty-Seven'); state.cur = 1750; tick();
+    if (h === 'subs') { $('#pmenu').classList.add('on'); renderSubs(); }
+  }
+})();
+</script>
+</body>
+</html>
