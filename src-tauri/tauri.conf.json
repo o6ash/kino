@@ -13,7 +13,8 @@
         "width": 1600,
         "height": 1000,
         "minWidth": 1100,
-        "minHeight": 700
+        "minHeight": 700,
+        "transparent": true
       }
     ]
   },
@@ -28,6 +29,9 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
+    ],
+    "resources": [
+      "lib/**/*"
     ]
   }
 }

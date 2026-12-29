@@ -1,7 +1,8 @@
-// Kino — Tauri shell. Prototype round: frontend only (../src).
-// Next: libmpv embedded playback, WebDAV scan command, SQLite cache.
+// Kino — Tauri shell + libmpv spike (embedded playback, design A UI).
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_libmpv::init())
         .run(tauri::generate_context!())
         .expect("error while running Kino");
 }

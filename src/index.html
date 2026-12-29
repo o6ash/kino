@@ -19,10 +19,11 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:"Inter",system-ui,sans-serif;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-font-smoothing:antialiased}
+body{font-family:"Inter",system-ui,sans-serif;background:transparent;color:var(--fg);overflow:hidden;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block}
-#app{position:relative;width:100vw;height:100vh;overflow:hidden}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;background:var(--bg)}
+#app:has(#player.mpv-on){background:transparent}
 .screen{position:absolute;inset:0;display:none}
 .screen.on{display:block}
 .scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
@@ -161,6 +162,8 @@ img{display:block}
 
 /* player */
 #player{position:absolute;inset:0;z-index:50;display:none;background:#000}
+#player.mpv-on{background:transparent}
+#player.mpv-on .pv{display:none}
 #player.on{display:block}
 .pv{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.72) saturate(1.05)}
 #player .shade-top{position:absolute;top:0;left:0;right:0;height:130px;background:linear-gradient(to bottom,rgba(0,0,0,.72),transparent)}
@@ -444,6 +447,7 @@ img{display:block}
 
 <script src="assets/data.js"></script>
 <script src="library.js"></script>
+<script src="player.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const K = window.KINO;
@@ -531,6 +535,7 @@ function play(epLabel, show = 'Breaking Bad') {
   $('#playerBack').parentElement.parentElement; // noop
   $('#subPanel').classList.remove('on');
   go('player');
+  if (window.KinoMpv && KinoMpv.available) { KinoMpv.load().then(ok=>{ if(ok) toast('libmpv: playing sample'); }).catch(e=>toast('libmpv error: '+e)); }
   tick();
   clearInterval(timer); timer = setInterval(() => { if (state.playing) { state.cur = Math.min(state.dur, state.cur + 1); tick(); } }, 1000);
   $('#player').classList.add('on');
@@ -543,9 +548,10 @@ function tick() {
   $('#tCur').textContent = fmt(state.cur);
   $('#tTot').textContent = fmt(state.dur);
 }
-function pause() { state.playing = false; clearInterval(timer); }
+function pause() { state.playing = false; clearInterval(timer); if (window.KinoMpv) KinoMpv.stop(); }
 function togglePlay() {
   state.playing = !state.playing;
+  if (window.KinoMpv && KinoMpv.active) KinoMpv.setPause(!state.playing);
   $('#ppIcon').innerHTML = state.playing ? `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>` : `<path d="M7 4.5v15l13-7.5z"/>`;
   if (state.playing) { clearInterval(timer); timer = setInterval(() => { state.cur = Math.min(state.dur, state.cur + 1); tick(); }, 1000); }
   else clearInterval(timer);
@@ -601,10 +607,11 @@ $('#playerBack').onclick = () => go(state.showId && K.shows[state.showId] ? 'sho
 $('#ppPlay').onclick = togglePlay;
 $('#subBtn').onclick = () => { const p = $('#subPanel'); p.classList.toggle('on'); const on = p.classList.contains('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'subs')); $('#subsTab').style.display = ''; $('#audioTab').style.display = 'none'; };
 $('#audBtn').onclick = () => { const p = $('#subPanel'); p.classList.add('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'audio')); $('#subsTab').style.display = 'none'; $('#audioTab').style.display = ''; };
-$('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); };
+$('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); if (window.KinoMpv && KinoMpv.active) KinoMpv.seekTo(state.cur); };
 $('#showPlay').dataset.play = 'ep';
 document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go('show'); else if (state.view === 'show') go('home'); } });
 
+if (window.KinoMpv) KinoMpv.onProp = (n,v)=>{ if(n==='time-pos'&&typeof v==='number'){state.cur=v;tick();} if(n==='duration'&&typeof v==='number'&&v>0){state.dur=v;tick();} };
 /* deep-link hashes for screenshots */
 (function () {
   const h = location.hash.slice(1);
