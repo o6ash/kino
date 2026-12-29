@@ -1,27 +1,39 @@
 name: Build Windows
+
+# Kino — Windows build via GitHub Actions (NSIS + MSI artifacts).
+# libmpv spike: downloads libmpv-2.dll (zhongfly LGPL build) and
+# libmpv-wrapper.dll (nini22P) into src-tauri/lib before building;
+# tauri.conf.json bundles lib/**/* as resources.
+# License: libmpv LGPL build (mpv-dev-lgpl), plugin MPL-2.0.
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build-windows:
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Download libmpv + wrapper DLLs
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force src-tauri/lib | Out-Null
           $hdr = @{ 'User-Agent' = 'kino-ci' }
+          # libmpv-wrapper (latest release, windows x86_64)
           $rel = Invoke-RestMethod -Headers $hdr 'https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest'
           $asset = $rel.assets | Where-Object { $_.name -eq 'libmpv-wrapper-windows-x86_64.zip' } | Select-Object -First 1
           Invoke-WebRequest -Headers $hdr $asset.browser_download_url -OutFile wrapper.zip
           Expand-Archive wrapper.zip -DestinationPath wrapper-tmp -Force
           Copy-Item (Get-ChildItem wrapper-tmp -Recurse -Filter 'libmpv-wrapper.dll').FullName src-tauri/lib/
+          # libmpv (zhongfly mpv-winbuild, LGPL dev build, non-v3 x86_64)
           $rel2 = Invoke-RestMethod -Headers $hdr 'https://api.github.com/repos/zhongfly/mpv-winbuild/releases/latest'
           $asset2 = $rel2.assets | Where-Object { $_.name -match '^mpv-dev-lgpl-x86_64-\d' } | Select-Object -First 1
           Write-Host "libmpv asset: $($asset2.name)"
@@ -29,22 +41,28 @@ jobs:
           7z x mpv-dev.7z -ompv-tmp -y | Out-Null
           Copy-Item (Get-ChildItem mpv-tmp -Recurse -Filter 'libmpv-2.dll').FullName src-tauri/lib/
           Get-ChildItem src-tauri/lib
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
+
       - name: Build Kino (NSIS + MSI)
         working-directory: src-tauri
         run: cargo tauri build --bundles nsis,msi
+
       - name: Smoke test (libmpv playback)
         shell: pwsh
         timeout-minutes: 5
         run: |
           $exe = "src-tauri/target/release/kino.exe"
+          # Ensure libmpv DLLs are findable next to the exe as well as in resources
           Copy-Item src-tauri/lib/*.dll src-tauri/target/release/ -Force
           New-Item -ItemType Directory -Force smoke-out | Out-Null
           $env:KINO_SMOKE_TEST = "1"
@@ -64,6 +82,7 @@ jobs:
           Write-Host "exit code: $($p.ExitCode)"
           if (Test-Path smoke-out/smoke.log) { Get-Content smoke-out/smoke.log }
           if ($p.ExitCode -ne 0) { exit 1 }
+
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,6 +91,7 @@ jobs:
           path: smoke-out/
           if-no-files-found: ignore
           retention-days: 30
+
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
@@ -83,14 +103,19 @@ jobs:
           retention-days: 30
 
   build-macos:
+    # Apple Silicon (M1+) test build for Reza. libmpv on macOS is
+    # "not tested" upstream (tauri-plugin-libmpv); wrapper dylib +
+    # Homebrew libmpv and its deps are bundled into the .app.
     runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Install mpv + dylibbundler (Homebrew)
         run: |
           brew install mpv dylibbundler
           ls "$(brew --prefix mpv)/lib" | grep -i mpv
+
       - name: Download libmpv-wrapper (macos aarch64) + bundle libmpv dylibs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,26 +128,46 @@ jobs:
           cp "$(find wrapper-tmp -name 'libmpv-wrapper.dylib' | head -1)" src-tauri/lib/
           MPV_LIB="$(brew --prefix mpv)/lib"
           cp -L "$MPV_LIB/libmpv.2.dylib" src-tauri/lib/ || cp -L "$MPV_LIB"/libmpv*.dylib src-tauri/lib/
+          # Collect libmpv's Homebrew dependencies next to it, relinked
+          # to @loader_path so the .app is self-contained.
           dylibbundler -od -b -x src-tauri/lib/libmpv.2.dylib -d src-tauri/lib -p @loader_path/ || true
           dylibbundler -od -b -x src-tauri/lib/libmpv-wrapper.dylib -d src-tauri/lib -p @loader_path/ || true
           codesign --force -s - src-tauri/lib/*.dylib || true
           ls -la src-tauri/lib
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build Kino (app)
+        working-directory: src-tauri
+        run: cargo tauri build --bundles app
+
+      - name: Ad-hoc sign .app (avoids "damaged" Gatekeeper error)
+        run: |
+          APP=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
+          echo "app: $APP"
+          xattr -cr "$APP" || true
+          codesign --force --deep -s - "$APP" || true
+          codesign --verify --deep --strict "$APP" && echo "codesign verify ok" || echo "codesign verify failed (non-fatal)"
+
       - name: Build Kino (dmg)
         working-directory: src-tauri
         run: cargo tauri build --bundles dmg
+
       - name: Verify .app bundle contents
         run: |
           find src-tauri/target/release/bundle -maxdepth 3 | head -40
           ls -la src-tauri/target/release/bundle/macos/Kino.app/Contents/Resources/lib/ || true
           ls -lh src-tauri/target/release/bundle/dmg/
+
       - name: Upload macOS dmg
         uses: actions/upload-artifact@v4
         with:
@@ -130,13 +175,23 @@ jobs:
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 30
+
       - name: Smoke test (libmpv playback)
         timeout-minutes: 5
         run: |
           mkdir -p smoke-out
           export KINO_SMOKE_TEST=1
           export KINO_SMOKE_LOG="$PWD/smoke-out/smoke.log"
-          "src-tauri/target/release/bundle/macos/Kino.app/Contents/MacOS/kino" &
+          APP=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$APP" ]; then
+            DMG=$(ls src-tauri/target/release/bundle/dmg/*.dmg | head -1)
+            hdiutil attach "$DMG" -nobrowse -mountpoint /tmp/kino-dmg
+            APP=$(find /tmp/kino-dmg -maxdepth 1 -name '*.app' | head -1)
+          fi
+          echo "smoke app: $APP"
+          ls "$APP/Contents/MacOS/"
+          BIN=$(ls "$APP/Contents/MacOS/" | head -1)
+          "$APP/Contents/MacOS/$BIN" &
           pid=$!
           sleep 25
           screencapture -x smoke-out/screenshot.png || echo "screenshot failed"
@@ -146,11 +201,87 @@ jobs:
           echo "exit code: $code"
           cat smoke-out/smoke.log || true
           exit $code
+
       - name: Upload macOS smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: kino-macos-smoke-evidence
+          path: smoke-out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  build-linux:
+    # Linux build so Milo can fully test Kino himself (AppImage + deb).
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Tauri + libmpv system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libmpv-dev mpv xvfb
+          ls /usr/lib/x86_64-linux-gnu/libmpv*
+
+      - name: Download libmpv-wrapper (linux x86_64) + bundle libmpv
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          mkdir -p src-tauri/lib
+          url=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest | python3 -c "import json,sys; a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets'] if 'linux' in x['name']]; print(a[0] if a else '')")
+          echo "wrapper url: $url"
+          if [ -n "$url" ]; then curl -L "$url" -o wrapper.zip && unzip -o wrapper.zip -d wrapper-tmp && cp "$(find wrapper-tmp -name 'libmpv-wrapper.so' | head -1)" src-tauri/lib/ || true; fi
+          cp -L /usr/lib/x86_64-linux-gnu/libmpv.so.2 src-tauri/lib/ || cp -L /usr/lib/x86_64-linux-gnu/libmpv.so* src-tauri/lib/ || true
+          ls -la src-tauri/lib
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build Kino (AppImage + deb)
+        working-directory: src-tauri
+        run: cargo tauri build --bundles appimage,deb
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: kino-linux
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Smoke test (libmpv playback, xvfb)
+        timeout-minutes: 5
+        run: |
+          mkdir -p smoke-out
+          export KINO_SMOKE_TEST=1
+          export KINO_SMOKE_LOG="$PWD/smoke-out/smoke.log"
+          cp src-tauri/lib/* src-tauri/target/release/ 2>/dev/null || true
+          xvfb-run -a src-tauri/target/release/kino &
+          pid=$!
+          for i in $(seq 1 110); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "smoke timed out"; cat smoke-out/smoke.log || true; exit 1; fi
+          wait $pid; code=$?
+          echo "exit code: $code"
+          cat smoke-out/smoke.log || true
+          exit $code
+
+      - name: Upload Linux smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kino-linux-smoke-evidence
           path: smoke-out/
           if-no-files-found: ignore
           retention-days: 30
