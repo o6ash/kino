@@ -180,6 +180,50 @@ jobs:
             install_name_tool -add_rpath @loader_path "$DEST/libmpv-wrapper.dylib"
           fi
 
+          # macOS 15.4+ dyld hard-fails a dylib that carries duplicate LC_RPATH
+          # entries ("duplicate LC_RPATH '@loader_path/'"). dylibbundler's
+          # fixRpathsOnFile rewrites EVERY rpath of the source onto the same
+          # inside_lib_path, so Homebrew dylibs with 2+ rpaths end up with 2+
+          # identical '@loader_path/' commands. Normalise every bundled dylib
+          # to exactly ONE rpath: @loader_path/.
+          python3 - "$DEST" <<'PY'
+          import os, struct, subprocess, sys
+          dest = sys.argv[1]
+
+          def rpaths(p):
+              b = open(p, 'rb').read()
+              magic = struct.unpack('<I', b[:4])[0]
+              if magic != 0xfeedfacf:
+                  raise SystemExit(f'{p}: not a thin 64-bit Mach-O ({hex(magic)})')
+              ncmds = struct.unpack('<I', b[16:20])[0]
+              off, out = 32, []
+              for _ in range(ncmds):
+                  cmd, size = struct.unpack('<II', b[off:off+8])
+                  if cmd == 0x8000001c:  # LC_RPATH
+                      so = struct.unpack('<I', b[off+8:off+12])[0]
+                      out.append(b[off+so:off+size].split(b'\0')[0].decode())
+                  off += size
+              return out
+
+          for f in sorted(os.listdir(dest)):
+              if not f.endswith('.dylib'):
+                  continue
+              p = os.path.join(dest, f)
+              before = rpaths(p)
+              for _ in range(50):
+                  cur = rpaths(p)
+                  if not cur:
+                      break
+                  subprocess.run(['install_name_tool', '-delete_rpath', cur[0], p], check=True)
+              subprocess.run(['install_name_tool', '-add_rpath', '@loader_path/', p], check=True)
+              after = rpaths(p)
+              if after != ['@loader_path/']:
+                  raise SystemExit(f'{f}: rpath normalisation failed: {after}')
+              if len(before) > 1:
+                  print(f'{f}: collapsed {len(before)} rpaths {before} -> {after}')
+          print('rpaths normalised for every bundled dylib')
+          PY
+
           # Hard check: every dependency is a system lib or lives inside $DEST.
           bad=0
           for f in "$DEST"/*.dylib; do
@@ -285,7 +329,8 @@ jobs:
           screencapture -x smoke-out/screenshot.png || echo "screenshot failed"
           for i in $(seq 1 95); do kill -0 $pid 2>/dev/null || break; sleep 1; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "smoke timed out"; cat smoke-out/stdout.log || true; cat smoke-out/smoke.log || true; exit 1; fi
-          wait $pid; code=$?
+          code=0
+          wait $pid || code=$?
           echo "exit code: $code"
           cat smoke-out/stdout.log || true
           cat smoke-out/smoke.log || true
@@ -403,7 +448,8 @@ jobs:
           pid=$!
           for i in $(seq 1 110); do kill -0 $pid 2>/dev/null || break; sleep 1; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "smoke timed out"; cat smoke-out/smoke.log || true; exit 1; fi
-          wait $pid; code=$?
+          code=0
+          wait $pid || code=$?
           echo "exit code: $code"
           cat smoke-out/smoke.log || true
           exit $code
