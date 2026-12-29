@@ -1,8 +1,12 @@
 // Kino — Tauri shell + libmpv spike (embedded playback, design A UI).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod webdav;
+
 use std::io::Write;
 use std::sync::Mutex;
+use tauri::Manager;
+use webdav::WebdavSettings;
 
 static SMOKE_LOG_LOCK: Mutex<()> = Mutex::new(());
 
@@ -50,6 +54,59 @@ fn smoke_report(ok: bool, log: String) {
     std::process::exit(if ok { 0 } else { 1 });
 }
 
+// ---------- WebDAV library commands ----------
+
+fn settings_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("webdav-settings.json"))
+}
+
+#[tauri::command]
+fn webdav_settings_get(app: tauri::AppHandle) -> Result<Option<WebdavSettings>, String> {
+    let path = settings_path(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map(Some).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn webdav_settings_save(app: tauri::AppHandle, settings: WebdavSettings) -> Result<(), String> {
+    let path = settings_path(&app)?;
+    let text = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
+    std::fs::write(&path, text).map_err(|e| e.to_string())
+}
+
+/// Authorization header value for mpv http-header-fields (user's own creds,
+/// entered in-app; never logged).
+#[tauri::command]
+fn webdav_auth_header(settings: WebdavSettings) -> String {
+    format!("Authorization: {}", webdav::auth_header(&settings))
+}
+
+#[tauri::command]
+async fn webdav_scan(settings: WebdavSettings) -> Result<webdav::ScanResult, String> {
+    tauri::async_runtime::spawn_blocking(move || webdav::scan_inner(&settings))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn metadata_lookup(title: String, year: Option<u32>, kind: String) -> Result<webdav::Metadata, String> {
+    tauri::async_runtime::spawn_blocking(move || webdav::metadata_inner(&title, year, &kind))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn webdav_selftest() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(webdav::selftest)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 fn main() {
     if smoke_enabled() {
         // Fresh log per run, with a startup marker so a silent frontend is visible.
@@ -65,7 +122,11 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_libmpv::init())
-        .invoke_handler(tauri::generate_handler![smoke_config, smoke_report, smoke_log])
+        .invoke_handler(tauri::generate_handler![
+            smoke_config, smoke_report, smoke_log,
+            webdav_settings_get, webdav_settings_save, webdav_auth_header,
+            webdav_scan, metadata_lookup, webdav_selftest
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Kino");
 }

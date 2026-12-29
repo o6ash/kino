@@ -257,28 +257,28 @@ img{display:block}
         </div>
       </header>
 
-      <div class="hero">
+      <div class="hero" id="hero">
         <div class="hero-inner">
-          <div class="hero-eyebrow">Up Next · Season 2</div>
-          <img class="hero-logo" src="assets/tt0903747-logo.png" alt="Breaking Bad">
-          <div class="metaline">
+          <div class="hero-eyebrow" id="heroEyebrow">Up Next · Season 2</div>
+          <img class="hero-logo" id="heroLogo" src="assets/tt0903747-logo.png" alt="Breaking Bad"><div class="show-title" id="heroTitle" style="display:none"></div>
+          <div class="metaline" id="heroMeta">
             <span class="rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.9 21l1.2-6.8-5-4.9 6.9-1z"/></svg>9.5</span>
             <i class="dot"></i><span>2008–2013</span><i class="dot"></i><span>5 Seasons</span><i class="dot"></i><span>Crime · Drama · Thriller</span>
           </div>
-          <p>A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.</p>
+          <p id="heroDesc">A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.</p>
           <div class="hero-actions">
-            <button class="btn btn-accent" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
+            <button class="btn btn-accent" id="heroPlay" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Resume · S2 E1
             </button>
-            <button class="btn btn-glass" data-open="tt0903747">Details</button>
+            <button class="btn btn-glass" id="heroDetails" data-open="tt0903747">Details</button>
           </div>
         </div>
       </div>
 
       <div class="home-body">
         <div class="row">
-          <div class="row-head"><h2>Continue Watching</h2><span>3 items</span></div>
-          <div class="row-strip">
+          <div class="row-head"><h2>Continue Watching</h2><span id="cwCount">3 items</span></div>
+          <div class="row-strip" id="rowContinue">
             <div class="cw-card" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
               <img src="assets/tt0903747-bg.jpg" alt="">
               <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
@@ -301,8 +301,8 @@ img{display:block}
         </div>
 
         <div class="row">
-          <div class="row-head"><h2>TV Shows</h2><span>113 in library</span></div>
-          <div class="row-strip">
+          <div class="row-head"><h2>TV Shows</h2><span id="showsCount">113 in library</span></div>
+          <div class="row-strip" id="rowShows">
             <div class="poster" data-open="tt0903747"><div class="art"><span class="badge-up">Up next</span><img src="assets/tt0903747-poster.jpg" alt=""></div><div class="cap">Breaking Bad</div><div class="sub">5 seasons</div></div>
             <div class="poster" data-open="tt11280740"><div class="art"><img src="assets/tt11280740-poster.jpg" alt=""></div><div class="cap">Severance</div><div class="sub">2 seasons</div></div>
             <div class="poster" data-open="tt3581920"><div class="art"><img src="assets/tt3581920-poster.jpg" alt=""></div><div class="cap">The Last of Us</div><div class="sub">2 seasons</div></div>
@@ -311,8 +311,8 @@ img{display:block}
         </div>
 
         <div class="row">
-          <div class="row-head"><h2>Movies</h2><span>1,042 in library</span></div>
-          <div class="row-strip">
+          <div class="row-head"><h2>Movies</h2><span id="moviesCount">1,042 in library</span></div>
+          <div class="row-strip" id="rowMovies">
             <div class="poster" data-open="tt15239678"><div class="art"><img src="assets/tt15239678-poster.jpg" alt=""></div><div class="cap">Dune: Part Two</div><div class="sub">2024</div></div>
             <div class="poster" data-open="tt15398776"><div class="art"><img src="assets/tt15398776-poster.jpg" alt=""></div><div class="cap">Oppenheimer</div><div class="sub">2023</div></div>
             <div class="poster" data-open="tt0816692"><div class="art"><img src="assets/tt0816692-poster.jpg" alt=""></div><div class="cap">Interstellar</div><div class="sub">2014</div></div>
@@ -323,8 +323,8 @@ img{display:block}
         </div>
 
         <div class="row">
-          <div class="row-head"><h2>Recently Added</h2><span>from WebDAV · reza2.kharbozepiazgoje.com</span></div>
-          <div class="row-strip">
+          <div class="row-head"><h2>Recently Added</h2><span id="recentNote">from WebDAV</span></div>
+          <div class="row-strip" id="rowRecent">
             <div class="poster" data-open="tt2543164"><div class="art"><span class="badge-up">New</span><img src="assets/tt2543164-poster.jpg" alt=""></div><div class="cap">Arrival</div><div class="sub">2016</div></div>
             <div class="poster" data-open="tt5753856"><div class="art"><span class="badge-up">New</span><img src="assets/tt5753856-poster.jpg" alt=""></div><div class="cap">Dark</div><div class="sub">3 seasons</div></div>
             <div class="poster" data-open="tt1856101"><div class="art"><span class="badge-up">New</span><img src="assets/tt1856101-poster.jpg" alt=""></div><div class="cap">Blade Runner 2049</div><div class="sub">2017</div></div>
@@ -527,7 +527,7 @@ function renderSeason(n) {
 
 /* ---------- player ---------- */
 let timer = null;
-function play(epLabel, show = 'Breaking Bad') {
+function play(epLabel, show = 'Breaking Bad', realItem = null) {
   $('#pTitle').innerHTML = `${show}<small>${epLabel}</small>`;
   state.cur = 0; state.dur = 2824; state.playing = true;
   $('#ppIcon').innerHTML = `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>`;
@@ -535,7 +535,15 @@ function play(epLabel, show = 'Breaking Bad') {
   $('#playerBack').parentElement.parentElement; // noop
   $('#subPanel').classList.remove('on');
   go('player');
-  if (window.KinoMpv && KinoMpv.available) { KinoMpv.load().then(ok=>{ if(ok) toast('libmpv: playing sample'); }).catch(e=>toast('libmpv error: '+e)); }
+  if (window.KinoMpv && KinoMpv.available) {
+    (async () => {
+      try {
+        const auth = realItem ? await KinoLibrary.authHeader() : null;
+        const ok = await KinoMpv.load(realItem ? realItem.url : null, realItem ? realItem.subtitle_url : null, auth);
+        if (ok) toast(realItem ? 'libmpv: playing from WebDAV' : 'libmpv: playing sample');
+      } catch (e) { toast('libmpv error: ' + e); }
+    })();
+  }
   tick();
   clearInterval(timer); timer = setInterval(() => { if (state.playing) { state.cur = Math.min(state.dur, state.cur + 1); tick(); } }, 1000);
   $('#player').classList.add('on');
@@ -612,6 +620,7 @@ $('#showPlay').dataset.play = 'ep';
 document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go('show'); else if (state.view === 'show') go('home'); } });
 
 if (window.KinoMpv) KinoMpv.onProp = (n,v)=>{ if(n==='time-pos'&&typeof v==='number'){state.cur=v;tick();} if(n==='duration'&&typeof v==='number'&&v>0){state.dur=v;tick();} };
+window.KinoUI = { play, openShow, go, toast, state };
 /* deep-link hashes for screenshots */
 (function () {
   const h = location.hash.slice(1);
@@ -632,33 +641,6 @@ if (window.KinoMpv) KinoMpv.onProp = (n,v)=>{ if(n==='time-pos'&&typeof v==='num
  <button onclick="document.getElementById('libDlg').close()" style="background:none;border:0;color:#ccc;margin-left:10px;cursor:pointer">Cancel</button>
  <p id="wdMsg" style="font-size:12px;opacity:.85"></p>
 </dialog>
-<script>
-(async () => {
-  const chip = document.getElementById('libChip');
-  async function refresh() {
-    try {
-      const r = await KinoLibrary.scan();
-      chip.textContent = r.source === 'webdav'
-        ? 'Library: WebDAV connected · ' + r.files.length + ' video files'
-        : 'Library: mock data — click to connect WebDAV';
-      window.KINO_FILES = r.files.map(KinoLibrary.parseName);
-    } catch (e) {
-      chip.textContent = 'Library: WebDAV error (' + e.message + ') — mock data shown';
-    }
-  }
-  chip.onclick = () => {
-    const s = KinoLibrary.settings() || {};
-    wdUrl.value = s.url || ''; wdUser.value = s.user || ''; wdPass.value = s.pass || '';
-    document.getElementById('libDlg').showModal();
-  };
-  document.getElementById('wdSave').onclick = async () => {
-    KinoLibrary.save({ url: wdUrl.value.trim(), user: wdUser.value.trim(), pass: wdPass.value });
-    wdMsg.textContent = 'Scanning…';
-    await refresh();
-    wdMsg.textContent = chip.textContent;
-  };
-  refresh();
-})();
-</script>
+<script src="app-library.js"></script>
 </body>
 </html>

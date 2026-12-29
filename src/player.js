@@ -38,11 +38,17 @@
     available,
     get active() { return active; },
     onProp: null,
-    async load(url) {
+    async load(url, subUrl, authHeader) {
       if (!available) return false;
       await init();
+      if (authHeader) {
+        try { await invoke('plugin:libmpv|set_property', { name: 'http-header-fields', value: authHeader, windowLabel: 'main' }); } catch (e) {}
+      }
       await invoke('plugin:libmpv|command', { name: 'loadfile', args: [url || SAMPLE], windowLabel: 'main' });
-      try { await invoke('plugin:libmpv|command', { name: 'sub-add', args: [SAMPLE_SUB, 'select'], windowLabel: 'main' }); } catch (e) {}
+      const sub = subUrl || (url ? null : SAMPLE_SUB);
+      if (sub) {
+        try { await invoke('plugin:libmpv|command', { name: 'sub-add', args: [sub, 'select'], windowLabel: 'main' }); } catch (e) {}
+      }
       active = true;
       document.getElementById('player').classList.add('mpv-on');
       return true;
@@ -85,7 +91,14 @@
       try { await invoke('smoke_report', { ok, log: log.join('\n') }); } catch (e) {}
     };
     try {
-      await slog('smoke start (Tauri bridge available), loading sample');
+      await slog('smoke start (Tauri bridge available), running WebDAV self-test');
+      try {
+        const wd = await withTimeout(invoke('webdav_selftest'), 30000, 'webdav_selftest');
+        await slog(String(wd));
+      } catch (e) {
+        return report(false, 'webdav selftest failed: ' + errStr(e));
+      }
+      await slog('loading sample');
       document.getElementById('player').classList.add('on');
       if (T.event && T.event.listen) {
         try { await T.event.listen('mpv-event-main', e => { slog('mpv event: ' + JSON.stringify(e.payload).slice(0, 300)); }); } catch (e) {}
