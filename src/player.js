@@ -56,4 +56,45 @@
       document.getElementById('player').classList.remove('mpv-on');
     }
   };
+
+  /* Smoke test (CI): KINO_SMOKE_TEST=1 or --smoke-test.
+     Loads the sample, polls time-pos, reports to Rust which logs + exits. */
+  async function smoke() {
+    if (!available) return;
+    let enabled = false;
+    try { enabled = await invoke('smoke_config'); } catch (e) { return; }
+    if (!enabled) return;
+    const log = [];
+    const t0 = Date.now();
+    const stamp = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    const report = async (ok, why) => {
+      log.push(stamp() + ' ' + why);
+      try { await invoke('smoke_report', { ok, log: log.join('\n') }); } catch (e) {}
+    };
+    try {
+      log.push(stamp() + ' smoke start, loading sample');
+      document.getElementById('player').classList.add('on');
+      await window.KinoMpv.load();
+      log.push(stamp() + ' libmpv init + loadfile ok');
+      let lastPos = -1, duration = 0, filename = '';
+      for (let i = 0; i < 60; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        try {
+          const pos = await invoke('plugin:libmpv|get_property', { name: 'time-pos', format: 'double', windowLabel: 'main' });
+          const dur = await invoke('plugin:libmpv|get_property', { name: 'duration', format: 'double', windowLabel: 'main' });
+          const fn = await invoke('plugin:libmpv|get_property', { name: 'filename', format: 'string', windowLabel: 'main' });
+          if (typeof pos === 'number') lastPos = pos;
+          if (typeof dur === 'number') duration = dur;
+          if (typeof fn === 'string') filename = fn;
+          log.push(stamp() + ' time-pos=' + lastPos + ' duration=' + duration + ' file=' + filename);
+          if (lastPos >= 2 && duration > 0) return report(true, 'playback advancing, time-pos=' + lastPos);
+        } catch (e) { log.push(stamp() + ' get_property error: ' + e); }
+      }
+      return report(false, 'time-pos never advanced past 2s (last=' + lastPos + ')');
+    } catch (e) {
+      return report(false, 'smoke error: ' + e);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', smoke);
+  else smoke();
 })();
