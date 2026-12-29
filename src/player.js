@@ -68,7 +68,6 @@
       }
       active = true;
       document.getElementById('player').classList.add('mpv-on');
-      setTimeout(() => window.KinoMpv.refreshTracks && window.KinoMpv.refreshTracks(), 1500);
       return true;
     },
     async setPause(v) { if (active) await invoke('plugin:libmpv|set_property', { name: 'pause', value: !!v, windowLabel: 'main' }); },
@@ -84,7 +83,7 @@
     async addSubtitle(url) {
       if (!active) await init();
       await invoke('plugin:libmpv|command', { name: 'sub-add', args: [url, 'select'], windowLabel: 'main' });
-      setTimeout(() => window.KinoMpv.refreshTracks && window.KinoMpv.refreshTracks(), 800);
+      
     },
     async refreshTracks() {
       if (!active) return;

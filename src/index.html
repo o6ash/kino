@@ -650,8 +650,8 @@ document.addEventListener('click', e => {
 $('#showBack').onclick = () => go('home');
 $('#playerBack').onclick = () => go(state.prevView || 'home');
 $('#ppPlay').onclick = togglePlay;
-$('#subBtn').onclick = () => { const p = $('#subPanel'); p.classList.toggle('on'); const on = p.classList.contains('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'subs')); $('#subsTab').style.display = ''; $('#audioTab').style.display = 'none'; };
-$('#audBtn').onclick = () => { const p = $('#subPanel'); p.classList.add('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'audio')); $('#subsTab').style.display = 'none'; $('#audioTab').style.display = ''; };
+$('#subBtn').onclick = () => { if(window.KinoMpv&&KinoMpv.refreshTracks)KinoMpv.refreshTracks(); const p = $('#subPanel'); p.classList.toggle('on'); const on = p.classList.contains('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'subs')); $('#subsTab').style.display = ''; $('#audioTab').style.display = 'none'; };
+$('#audBtn').onclick = () => { if(window.KinoMpv&&KinoMpv.refreshTracks)KinoMpv.refreshTracks(); const p = $('#subPanel'); p.classList.add('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'audio')); $('#subsTab').style.display = 'none'; $('#audioTab').style.display = ''; };
 $('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); if (window.KinoMpv && KinoMpv.active) KinoMpv.seekTo(state.cur); };
 $('#showPlay').dataset.play = 'ep';
 document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go(state.prevView || 'home'); else if (state.view !== 'home') go('home'); } });
