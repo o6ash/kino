@@ -58,41 +58,55 @@
   };
 
   /* Smoke test (CI): KINO_SMOKE_TEST=1 or --smoke-test.
-     Loads the sample, polls time-pos, reports to Rust which logs + exits. */
+     Loads the sample, polls time-pos, reports to Rust which logs + exits.
+     Every step is appended to smoke.log via smoke_log so failures localize. */
   async function smoke() {
-    if (!available) return;
-    let enabled = false;
-    try { enabled = await invoke('smoke_config'); } catch (e) { return; }
-    if (!enabled) return;
-    const log = [];
     const t0 = Date.now();
     const stamp = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    const log = [];
+    const slog = async (msg) => {
+      const line = stamp() + ' ' + msg;
+      log.push(line);
+      try { await invoke('smoke_log', { line }); } catch (e) {}
+    };
+    const withTimeout = (promise, ms, label) => Promise.race([
+      promise,
+      new Promise((_, rej) => setTimeout(() => rej(new Error(label + ' timed out after ' + ms + 'ms')), ms))
+    ]);
+    const errStr = (e) => { try { return typeof e === 'string' ? e : JSON.stringify(e); } catch (_) { return String(e); } };
+    if (!available) return; // no Tauri bridge; Rust watchdog log will show no frontend contact
+    let enabled = false;
+    try {
+      enabled = await withTimeout(invoke('smoke_config'), 10000, 'smoke_config');
+    } catch (e) { return; }
+    if (!enabled) return;
     const report = async (ok, why) => {
-      log.push(stamp() + ' ' + why);
+      await slog(why);
       try { await invoke('smoke_report', { ok, log: log.join('\n') }); } catch (e) {}
     };
     try {
-      log.push(stamp() + ' smoke start, loading sample');
+      await slog('smoke start (Tauri bridge available), loading sample');
       document.getElementById('player').classList.add('on');
-      await window.KinoMpv.load();
-      log.push(stamp() + ' libmpv init + loadfile ok');
+      await slog('calling libmpv init + loadfile');
+      await withTimeout(window.KinoMpv.load(), 30000, 'libmpv init/loadfile');
+      await slog('libmpv init + loadfile ok');
       let lastPos = -1, duration = 0, filename = '';
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 1000));
         try {
-          const pos = await invoke('plugin:libmpv|get_property', { name: 'time-pos', format: 'double', windowLabel: 'main' });
-          const dur = await invoke('plugin:libmpv|get_property', { name: 'duration', format: 'double', windowLabel: 'main' });
-          const fn = await invoke('plugin:libmpv|get_property', { name: 'filename', format: 'string', windowLabel: 'main' });
+          const pos = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'time-pos', format: 'double', windowLabel: 'main' }), 5000, 'get_property time-pos');
+          const dur = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'duration', format: 'double', windowLabel: 'main' }), 5000, 'get_property duration');
+          const fn = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'filename', format: 'string', windowLabel: 'main' }), 5000, 'get_property filename');
           if (typeof pos === 'number') lastPos = pos;
           if (typeof dur === 'number') duration = dur;
           if (typeof fn === 'string') filename = fn;
-          log.push(stamp() + ' time-pos=' + lastPos + ' duration=' + duration + ' file=' + filename);
-          if (lastPos >= 2 && duration > 0) return report(true, 'playback advancing, time-pos=' + lastPos);
-        } catch (e) { log.push(stamp() + ' get_property error: ' + e); }
+          await slog('poll ' + i + ': time-pos=' + JSON.stringify(pos) + ' duration=' + JSON.stringify(dur) + ' file=' + JSON.stringify(fn));
+          if (lastPos >= 2 && duration > 0) return report(true, 'playback advancing, time-pos=' + lastPos + ' duration=' + duration);
+        } catch (e) { await slog('get_property error: ' + errStr(e)); }
       }
-      return report(false, 'time-pos never advanced past 2s (last=' + lastPos + ')');
+      return report(false, 'time-pos never advanced past 2s (last=' + lastPos + ' duration=' + duration + ' file=' + filename + ')');
     } catch (e) {
-      return report(false, 'smoke error: ' + e);
+      return report(false, 'smoke error: ' + errStr(e));
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', smoke);
