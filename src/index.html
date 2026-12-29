@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kino — sketch A · Infuse Cinema</title>
+<title>Kino</title>
 <style>
 @font-face{font-family:"Inter";src:url("assets/fonts/inter-400.woff2") format("woff2");font-weight:400}
 @font-face{font-family:"Inter";src:url("assets/fonts/inter-500.woff2") format("woff2");font-weight:500}
@@ -46,7 +46,7 @@ img{display:block}
 .iconbtn:hover{background:rgba(255,255,255,.14)}
 
 /* hero */
-.hero{position:relative;height:64vh;min-height:430px;background:url("assets/tt0903747-bg.jpg") center 30%/cover no-repeat}
+.hero{position:relative;height:64vh;min-height:430px;background:#0d0f15}
 .hero::before{content:"";position:absolute;inset:0;background:
   linear-gradient(to right,rgba(5,6,10,.94) 0%,rgba(5,6,10,.72) 34%,rgba(5,6,10,.12) 66%,transparent 100%),
   linear-gradient(to top,var(--bg) 0%,rgba(5,6,10,.25) 26%,transparent 55%);}
@@ -235,6 +235,27 @@ img{display:block}
 .toast{position:absolute;left:50%;top:26px;transform:translateX(-50%);z-index:60;padding:9px 18px;border-radius:999px;background:rgba(12,14,20,.9);backdrop-filter:blur(14px);
   font-size:12.5px;box-shadow:0 0 0 1px rgba(255,255,255,.1);opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+
+/* real app pages */
+.page{padding:96px 34px 60px}
+.page h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.page .sub-note{color:var(--muted);font-size:13.5px;margin-bottom:24px}
+.grid{display:flex;flex-wrap:wrap;gap:18px}
+.empty{max-width:560px;margin:9vh auto;text-align:center;padding:44px 36px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.03)}
+.empty h2{font-size:24px;font-weight:800;margin-bottom:10px}
+.empty p{color:var(--muted);font-size:14px;line-height:1.65;margin-bottom:22px}
+.searchbox{width:min(640px,100%);height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);padding:0 16px;font-size:15px;outline:none;margin-bottom:26px}
+.searchbox:focus{border-color:rgba(255,138,31,.7)}
+.form{max-width:520px;display:flex;flex-direction:column;gap:14px}
+.form label{font-size:12.5px;color:var(--muted);font-weight:600}
+.form input{width:100%;margin-top:6px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);padding:0 14px;font-size:14px;outline:none}
+.form input:focus{border-color:rgba(255,138,31,.7)}
+.status{font-size:13px;line-height:1.6;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);color:#d8dbe4;display:none}
+.status.err{display:block;background:rgba(255,70,70,.12);color:#ffb4b4}
+.status.ok{display:block;background:rgba(60,200,120,.12);color:#a9ecc6}
+.status.busy{display:block}
+.tabs a{cursor:pointer}
+.poster .art .noart{position:absolute;inset:0;display:grid;place-items:center;padding:14px;text-align:center;font-weight:700;color:#c9ccd6;background:linear-gradient(160deg,#1a1e29,#0d0f15)}
 </style>
 </head>
 <body>
@@ -248,88 +269,48 @@ img{display:block}
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 2c1.2 4.2-3.4 5.6-3.4 10.1A3.8 3.8 0 0 0 12 16a3.3 3.3 0 0 0 3.2-3.4c1.9 1.6 1.3 5.2-3.2 9.4 6.3-.8 9-5.2 9-9.4C21 7.4 16.4 4.6 12 2Z" fill="#ff8a1f"/></svg>
           Kino
         </div>
-        <nav class="tabs">
-          <a class="on" href="#">Home</a><a href="#">Library</a><a href="#">TV Shows</a><a href="#">Movies</a>
+        <nav class="tabs" id="mainTabs">
+          <a class="on" data-nav="home">Home</a><a data-nav="library">Library</a><a data-nav="shows">TV Shows</a><a data-nav="movies">Movies</a><a data-nav="search">Search</a>
         </nav>
         <div class="top-right">
-          <div class="searchpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search movies, shows…</div>
-          <button class="iconbtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+          <div class="searchpill" id="searchPill" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search movies, shows…</div>
+          <button class="iconbtn" id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
         </div>
       </header>
 
-      <div class="hero" id="hero">
+      <div class="hero" id="hero" style="display:none">
         <div class="hero-inner">
-          <div class="hero-eyebrow" id="heroEyebrow">Up Next · Season 2</div>
-          <img class="hero-logo" id="heroLogo" src="assets/tt0903747-logo.png" alt="Breaking Bad"><div class="show-title" id="heroTitle" style="display:none"></div>
-          <div class="metaline" id="heroMeta">
-            <span class="rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.9 21l1.2-6.8-5-4.9 6.9-1z"/></svg>9.5</span>
-            <i class="dot"></i><span>2008–2013</span><i class="dot"></i><span>5 Seasons</span><i class="dot"></i><span>Crime · Drama · Thriller</span>
-          </div>
-          <p id="heroDesc">A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.</p>
+          <div class="hero-eyebrow" id="heroEyebrow">From your library</div>
+          <img class="hero-logo" id="heroLogo" alt="" style="display:none"><div class="show-title" id="heroTitle"></div>
+          <div class="metaline" id="heroMeta"></div>
+          <p id="heroDesc"></p>
           <div class="hero-actions">
-            <button class="btn btn-accent" id="heroPlay" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Resume · S2 E1
-            </button>
-            <button class="btn btn-glass" id="heroDetails" data-open="tt0903747">Details</button>
+            <button class="btn btn-accent" id="heroPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Play</button>
+            <button class="btn btn-glass" id="heroDetails">Details</button>
           </div>
         </div>
       </div>
-
-      <div class="home-body">
-        <div class="row">
-          <div class="row-head"><h2>Continue Watching</h2><span id="cwCount">3 items</span></div>
-          <div class="row-strip" id="rowContinue">
-            <div class="cw-card" data-play="bb" data-ep="S2 E1 · Seven Thirty-Seven">
-              <img src="assets/tt0903747-bg.jpg" alt="">
-              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
-              <div class="cw-meta"><b>Breaking Bad</b><small>S2 E1 · Seven Thirty-Seven · 18m left</small></div>
-              <div class="cw-bar"><i style="width:62%"></i></div>
-            </div>
-            <div class="cw-card" data-play="movie" data-ep="Dune: Part Two">
-              <img src="assets/tt15239678-bg.jpg" alt="">
-              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
-              <div class="cw-meta"><b>Dune: Part Two</b><small>Movie · 2h 17m left</small></div>
-              <div class="cw-bar"><i style="width:17%"></i></div>
-            </div>
-            <div class="cw-card" data-play="sev" data-ep="S1 E6 · Hide and Seek">
-              <img src="assets/tt11280740-bg.jpg" alt="">
-              <div class="cw-play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></div>
-              <div class="cw-meta"><b>Severance</b><small>S1 E6 · Hide and Seek · 29m left</small></div>
-              <div class="cw-bar"><i style="width:41%"></i></div>
-            </div>
-          </div>
+      <div id="emptyState" class="empty" style="display:none">
+        <h2>Your library is empty</h2>
+        <p id="emptyText">Connect your WebDAV server and Kino will scan it for movies and TV shows.</p>
+        <button class="btn btn-accent" id="emptyConnect">Connect WebDAV</button>
+      </div>
+      <div class="home-body" id="homeBody" style="display:none">
+        <div class="row" id="rowContinueWrap" style="display:none">
+          <div class="row-head"><h2>Continue Watching</h2><span id="cwCount"></span></div>
+          <div class="row-strip" id="rowContinue"></div>
         </div>
-
-        <div class="row">
-          <div class="row-head"><h2>TV Shows</h2><span id="showsCount">113 in library</span></div>
-          <div class="row-strip" id="rowShows">
-            <div class="poster" data-open="tt0903747"><div class="art"><span class="badge-up">Up next</span><img src="assets/tt0903747-poster.jpg" alt=""></div><div class="cap">Breaking Bad</div><div class="sub">5 seasons</div></div>
-            <div class="poster" data-open="tt11280740"><div class="art"><img src="assets/tt11280740-poster.jpg" alt=""></div><div class="cap">Severance</div><div class="sub">2 seasons</div></div>
-            <div class="poster" data-open="tt3581920"><div class="art"><img src="assets/tt3581920-poster.jpg" alt=""></div><div class="cap">The Last of Us</div><div class="sub">2 seasons</div></div>
-            <div class="poster" data-open="tt5753856"><div class="art"><img src="assets/tt5753856-poster.jpg" alt=""></div><div class="cap">Dark</div><div class="sub">3 seasons</div></div>
-          </div>
+        <div class="row" id="rowShowsWrap">
+          <div class="row-head"><h2>TV Shows</h2><span id="showsCount"></span></div>
+          <div class="row-strip" id="rowShows"></div>
         </div>
-
-        <div class="row">
-          <div class="row-head"><h2>Movies</h2><span id="moviesCount">1,042 in library</span></div>
-          <div class="row-strip" id="rowMovies">
-            <div class="poster" data-open="tt15239678"><div class="art"><img src="assets/tt15239678-poster.jpg" alt=""></div><div class="cap">Dune: Part Two</div><div class="sub">2024</div></div>
-            <div class="poster" data-open="tt15398776"><div class="art"><img src="assets/tt15398776-poster.jpg" alt=""></div><div class="cap">Oppenheimer</div><div class="sub">2023</div></div>
-            <div class="poster" data-open="tt0816692"><div class="art"><img src="assets/tt0816692-poster.jpg" alt=""></div><div class="cap">Interstellar</div><div class="sub">2014</div></div>
-            <div class="poster" data-open="tt1877830"><div class="art"><img src="assets/tt1877830-poster.jpg" alt=""></div><div class="cap">The Batman</div><div class="sub">2022</div></div>
-            <div class="poster" data-open="tt1856101"><div class="art"><img src="assets/tt1856101-poster.jpg" alt=""></div><div class="cap">Blade Runner 2049</div><div class="sub">2017</div></div>
-            <div class="poster" data-open="tt2543164"><div class="art"><img src="assets/tt2543164-poster.jpg" alt=""></div><div class="cap">Arrival</div><div class="sub">2016</div></div>
-          </div>
+        <div class="row" id="rowMoviesWrap">
+          <div class="row-head"><h2>Movies</h2><span id="moviesCount"></span></div>
+          <div class="row-strip" id="rowMovies"></div>
         </div>
-
-        <div class="row">
-          <div class="row-head"><h2>Recently Added</h2><span id="recentNote">from WebDAV</span></div>
-          <div class="row-strip" id="rowRecent">
-            <div class="poster" data-open="tt2543164"><div class="art"><span class="badge-up">New</span><img src="assets/tt2543164-poster.jpg" alt=""></div><div class="cap">Arrival</div><div class="sub">2016</div></div>
-            <div class="poster" data-open="tt5753856"><div class="art"><span class="badge-up">New</span><img src="assets/tt5753856-poster.jpg" alt=""></div><div class="cap">Dark</div><div class="sub">3 seasons</div></div>
-            <div class="poster" data-open="tt1856101"><div class="art"><span class="badge-up">New</span><img src="assets/tt1856101-poster.jpg" alt=""></div><div class="cap">Blade Runner 2049</div><div class="sub">2017</div></div>
-            <div class="poster" data-open="tt1877830"><div class="art"><span class="badge-up">New</span><img src="assets/tt1877830-poster.jpg" alt=""></div><div class="cap">The Batman</div><div class="sub">2022</div></div>
-          </div>
+        <div class="row" id="rowRecentWrap">
+          <div class="row-head"><h2>Recently Added</h2><span id="recentNote"></span></div>
+          <div class="row-strip" id="rowRecent"></div>
         </div>
       </div>
     </div>
@@ -349,8 +330,8 @@ img{display:block}
             <p class="show-desc" id="showDesc"></p>
             <div class="show-actions">
               <button class="btn btn-accent btn-sm" id="showPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Play S1 E1</span></button>
-              <button class="btn btn-glass btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Watched</button>
-              <button class="btn btn-glass btn-sm">Edit Metadata…</button>
+              <button class="btn btn-glass btn-sm" id="watchedBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>Watched</span></button>
+              <button class="btn btn-glass btn-sm" id="editMetaBtn">Edit Metadata…</button>
             </div>
             <div class="castline" id="showCast"></div>
           </div>
@@ -369,6 +350,38 @@ img{display:block}
     </div>
   </section>
 
+
+  <!-- ============ LIBRARY / MOVIES / SHOWS / SEARCH / SETTINGS ============ -->
+  <section class="screen" id="library"><div class="scroll"><div class="page">
+    <h1>Library</h1><div class="sub-note" id="libraryNote"></div><div class="grid" id="gridLibrary"></div>
+  </div></div></section>
+  <section class="screen" id="movies"><div class="scroll"><div class="page">
+    <h1>Movies</h1><div class="sub-note" id="moviesNote"></div><div class="grid" id="gridMovies"></div>
+  </div></div></section>
+  <section class="screen" id="shows"><div class="scroll"><div class="page">
+    <h1>TV Shows</h1><div class="sub-note" id="showsNote"></div><div class="grid" id="gridShows"></div>
+  </div></div></section>
+  <section class="screen" id="search"><div class="scroll"><div class="page">
+    <h1>Search</h1><div class="sub-note">Search your WebDAV library</div>
+    <input class="searchbox" id="searchInput" placeholder="Title…">
+    <div class="grid" id="gridSearch"></div>
+  </div></div></section>
+  <section class="screen" id="settings"><div class="scroll"><div class="page">
+    <h1>Settings</h1><div class="sub-note">WebDAV library connection</div>
+    <div class="form">
+      <label>Server URL<input id="setUrl" placeholder="https://141-227-149-108.sslip.io:8450/"></label>
+      <label>Username<input id="setUser" autocomplete="username"></label>
+      <label>Password<input id="setPass" type="password" autocomplete="current-password"></label>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-accent btn-sm" id="setSave">Connect &amp; Scan</button>
+        <button class="btn btn-glass btn-sm" id="setTest">Test Connection</button>
+        <button class="btn btn-glass btn-sm" id="setDisconnect">Disconnect</button>
+      </div>
+      <div class="status" id="setStatus"></div>
+      <div class="sub-note" id="libInfo"></div>
+    </div>
+  </div></div></section>
+
   <!-- ============ PLAYER ============ -->
   <section class="screen" id="player">
     <div class="pv" id="pv"></div>
@@ -377,14 +390,11 @@ img{display:block}
 
     <div class="p-top">
       <button class="p-back" id="playerBack" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 5-7 7 7 7"/></svg></button>
-      <div class="p-title" id="pTitle">Breaking Bad<small>S2 E1 · Seven Thirty-Seven</small></div>
-      <div class="upnext">
-        <img src="assets/tt0903747-bg.jpg" alt="">
-        <div><b>Up next</b>S2 E2 · Grilled</div>
-      </div>
+      <div class="p-title" id="pTitle"></div>
+      <div class="upnext" id="upNext" style="display:none"></div></div>
     </div>
 
-    <div class="subline" id="subline"><span id="subtext">— والتر، باید حرف بزنیم.</span></div>
+    <div class="subline" id="subline" style="visibility:hidden"><span id="subtext"></span></div>
 
     <div class="p-panel" id="subPanel">
       <div class="pp-tabs">
@@ -392,26 +402,14 @@ img{display:block}
         <button data-tab="audio">Audio</button>
       </div>
       <div id="subsTab">
-        <div class="pp-head">OpenSubtitles · 14 matches</div>
-        <div class="pp-list" id="subList">
-          <div class="pp-item" data-sub="off"><span class="flag">—</span><span class="txt"><b>Off</b></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-          <div class="pp-item sel" data-sub="fa" data-text="— والتر، باید حرف بزنیم."><span class="flag fa">FA</span><span class="txt"><b>فارسی</b><small>OpenSubtitles · Persian · synced · 2 votes</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-          <div class="pp-item" data-sub="fa2" data-text="— والتر، اول این کیسه رو بیار داخل."><span class="flag fa">FA</span><span class="txt"><b>فارسی</b><small>OpenSubtitles · Persian (2nd upload) · 1 vote</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-          <div class="pp-item" data-sub="en" data-text="— Walt, we need to talk."><span class="flag en">EN</span><span class="txt"><b>English</b><small>OpenSubtitles · SRT · 1080p WEB-DL</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-          <div class="pp-item" data-sub="embed"><span class="flag en">EN</span><span class="txt"><b>English</b><small>Embedded in file · PGS</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-        </div>
-        <div class="pp-foot">
+        <div class="pp-head">Subtitles</div><div class="pp-list" id="subList"></div><div class="pp-foot">
           <span>Sync</span>
-          <div class="sync"><button>−0.5s</button><button>+0.5s</button></div>
-          <span style="margin-left:8px">Appearance…</span>
+          <div class="sync"><button id="syncMinus">−0.5s</button><button id="syncPlus">+0.5s</button></div>
+          <span id="syncVal" style="margin-left:8px">0.0s</span>
         </div>
       </div>
       <div id="audioTab" style="display:none">
-        <div class="pp-head">Audio tracks</div>
-        <div class="pp-list">
-          <div class="pp-item sel"><span class="flag">EN</span><span class="txt"><b>English</b><small>EAC3 5.1 · 640 kbps · default</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-          <div class="pp-item"><span class="flag">FA</span><span class="txt"><b>فارسی</b><small>Commentary · AAC 2.0</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>
-        </div>
+        <div class="pp-head">Audio tracks</div><div class="pp-list" id="audioList"></div></div>
       </div>
     </div>
 
@@ -426,18 +424,18 @@ img{display:block}
       <div class="p-times"><span id="tCur">00:00</span><span id="tTot">47:04</span></div>
       <div class="p-controls">
         <button class="pc big" id="ppPlay"><svg viewBox="0 0 24 24" fill="currentColor" id="ppIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
-        <button class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" stroke-linecap="round"/></svg>10</button>
-        <button class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5l5 4h3v6h-3l-5 4z" fill="currentColor" stroke="none"/><path d="M9 9.5a4 4 0 0 0 0 5M6 7a7.5 7.5 0 0 0 0 10" stroke-linecap="round"/></svg>30</button>
+        <button class="pc" id="back10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" stroke-linecap="round"/></svg>10</button>
+        <button class="pc" id="fwd30"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5l5 4h3v6h-3l-5 4z" fill="currentColor" stroke="none"/><path d="M9 9.5a4 4 0 0 0 0 5M6 7a7.5 7.5 0 0 0 0 10" stroke-linecap="round"/></svg>30</button>
         <div class="vol">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:17px;height:17px"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5" stroke-linecap="round"/></svg>
-          <div class="vbar"><i></i></div>
+          <div class="vbar" id="volBar" style="cursor:pointer"><i id="volFill"></i></div>
         </div>
         <div class="p-spacer"></div>
         <button class="pc on" id="subBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4M7 11h2" stroke-linecap="round"/></svg>Subtitles</button>
         <button class="pc" id="audBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round"/></svg>Audio</button>
-        <button class="pc">1× Speed</button>
-        <button class="pc" title="Picture in picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
-        <button class="pc" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+        <button class="pc" id="speedBtn">1× Speed</button>
+        <button class="pc" id="pipBtn" title="Picture in picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
+        <button class="pc" id="fsBtn" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
       </div>
     </div>
 
@@ -445,18 +443,18 @@ img{display:block}
   </section>
 </div>
 
-<script src="assets/data.js"></script>
+<script>if(localStorage.getItem("kino.devmock")==="1"){document.write('<script src="assets/data.js"><\/script>')}</script>
 <script src="library.js"></script>
 <script src="player.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const K = window.KINO;
-const state = { view: 'home', showId: 'tt0903747', season: 1, playing: false, cur: 6, dur: 2824, sub: 'fa' };
+const K = window.KINO || {shows:{},movies:{}};
+const state = { view: 'home', showId: null, season: 1, playing: false, cur: 0, dur: 0, sub: 'off', prevView:'home', speed:1, subDelay:0, volume:80 };
 const fmt = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + String(s % 60).padStart(2, '0'); };
 
 function go(view) {
   state.view = view;
-  ['home', 'show', 'player'].forEach(v => $('#' + v).classList.toggle('on', v === view));
+  ['home','library','movies','shows','search','settings','show','player'].forEach(v => $('#' + v).classList.toggle('on', v === view));
   if (view !== 'player') pause();
 }
 
@@ -527,12 +525,11 @@ function renderSeason(n) {
 
 /* ---------- player ---------- */
 let timer = null;
-function play(epLabel, show = 'Breaking Bad', realItem = null) {
+function play(epLabel, show = '', realItem = null) {
   $('#pTitle').innerHTML = `${show}<small>${epLabel}</small>`;
-  state.cur = 0; state.dur = 2824; state.playing = true;
+  state.cur = 0; state.dur = 0; state.playing = true;
   $('#ppIcon').innerHTML = `<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>`;
-  $('#pv').style.backgroundImage = 'url("assets/tt0903747-bg.jpg")';
-  $('#playerBack').parentElement.parentElement; // noop
+  $('#pv').style.backgroundImage = realItem && realItem._bg ? 'url("' + realItem._bg + '")' : '';
   $('#subPanel').classList.remove('on');
   go('player');
   if (window.KinoMpv && KinoMpv.available) {
@@ -572,11 +569,9 @@ document.addEventListener('click', e => {
   const openEl = e.target.closest('[data-open]');
   if (openEl) { openShow(openEl.dataset.open); return; }
   const playEl = e.target.closest('[data-play]');
-  if (playEl) {
-    if (playEl.dataset.play === 'movie') { play(playEl.dataset.ep, playEl.dataset.ep.includes('Dune') ? 'Dune: Part Two' : 'Severance'); return; }
-    if (playEl.dataset.play === 'sev') { play(playEl.dataset.ep, 'Severance'); return; }
-    const d = K.shows[state.showId] || K.shows['tt0903747'];
-    play(playEl.dataset.ep, d.title);
+  if (playEl && window.KINO) {
+    const d = K.shows[state.showId] || {};
+    play(playEl.dataset.ep, d.title || '');
     return;
   }
   const st = e.target.closest('.stile');
@@ -611,19 +606,20 @@ document.addEventListener('click', e => {
   }
 });
 $('#showBack').onclick = () => go('home');
-$('#playerBack').onclick = () => go(state.showId && K.shows[state.showId] ? 'show' : 'home');
+$('#playerBack').onclick = () => go(state.prevView || 'home');
 $('#ppPlay').onclick = togglePlay;
 $('#subBtn').onclick = () => { const p = $('#subPanel'); p.classList.toggle('on'); const on = p.classList.contains('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'subs')); $('#subsTab').style.display = ''; $('#audioTab').style.display = 'none'; };
 $('#audBtn').onclick = () => { const p = $('#subPanel'); p.classList.add('on'); document.querySelectorAll('.pp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'audio')); $('#subsTab').style.display = 'none'; $('#audioTab').style.display = ''; };
 $('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); state.cur = Math.round((e.clientX - r.left) / r.width * state.dur); tick(); if (window.KinoMpv && KinoMpv.active) KinoMpv.seekTo(state.cur); };
 $('#showPlay').dataset.play = 'ep';
-document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go('show'); else if (state.view === 'show') go('home'); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && state.view === 'player') { e.preventDefault(); togglePlay(); } if (e.code === 'Escape') { if (state.view === 'player') go(state.prevView || 'home'); else if (state.view !== 'home') go('home'); } });
 
-if (window.KinoMpv) KinoMpv.onProp = (n,v)=>{ if(n==='time-pos'&&typeof v==='number'){state.cur=v;tick();} if(n==='duration'&&typeof v==='number'&&v>0){state.dur=v;tick();} };
-window.KinoUI = { play, openShow, go, toast, state };
+let _curUrl=null; const _origPlay=play; play=function(ep,show,item){ _curUrl=item?item.url:null; state.prevView = state.view==='player'?state.prevView:state.view; return _origPlay(ep,show,item); };
+if (window.KinoMpv) KinoMpv.onProp = (n,v)=>{ if(n==='time-pos'&&typeof v==='number'){state.cur=v;tick(); if(window.KinoProgress&&_curUrl)KinoProgress.save(_curUrl,state.cur,state.dur);} if(n==='duration'&&typeof v==='number'&&v>0){state.dur=v;tick();} };
+window.KinoUI = { play: (...a)=>play(...a), openShow, go, toast, state };
 /* deep-link hashes for screenshots */
 (function () {
-  const h = location.hash.slice(1);
+  const h = localStorage.getItem('kino.devmock')==='1' ? location.hash.slice(1) : '';
   if (h === 'show') openShow('tt0903747');
   if (h === 'player') openShow('tt0903747');
   if (h === 'player') { play('S2 E1 · Seven Thirty-Seven'); state.cur = 1750; tick(); }
@@ -631,16 +627,8 @@ window.KinoUI = { play, openShow, go, toast, state };
 })();
 </script>
 
-<div id="libChip" style="position:fixed;left:18px;bottom:16px;z-index:60;background:rgba(20,18,16,.82);border:1px solid rgba(255,140,40,.35);color:#f5e9dc;font:500 12px Inter,sans-serif;padding:8px 12px;border-radius:999px;backdrop-filter:blur(8px);cursor:pointer">Library: mock data — click to connect WebDAV</div>
-<dialog id="libDlg" style="background:#171310;color:#f5e9dc;border:1px solid rgba(255,140,40,.4);border-radius:16px;padding:22px;width:360px;font-family:Inter,sans-serif">
- <h3 style="margin:0 0 14px">WebDAV Library</h3>
- <label style="display:block;font-size:12px;opacity:.8">URL<input id="wdUrl" style="width:100%;margin:4px 0 10px;padding:9px;border-radius:8px;border:1px solid #444;background:#0f0d0b;color:#fff" placeholder="https://141-227-149-108.sslip.io:8450/"></label>
- <label style="display:block;font-size:12px;opacity:.8">Username<input id="wdUser" style="width:100%;margin:4px 0 10px;padding:9px;border-radius:8px;border:1px solid #444;background:#0f0d0b;color:#fff"></label>
- <label style="display:block;font-size:12px;opacity:.8">Password<input id="wdPass" type="password" style="width:100%;margin:4px 0 14px;padding:9px;border-radius:8px;border:1px solid #444;background:#0f0d0b;color:#fff"></label>
- <button id="wdSave" style="background:#ff8c28;border:0;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer">Connect &amp; Scan</button>
- <button onclick="document.getElementById('libDlg').close()" style="background:none;border:0;color:#ccc;margin-left:10px;cursor:pointer">Cancel</button>
- <p id="wdMsg" style="font-size:12px;opacity:.85"></p>
-</dialog>
+<div id="libChip" style="position:fixed;left:18px;bottom:16px;z-index:60;background:rgba(20,18,16,.82);border:1px solid rgba(255,140,40,.35);color:#f5e9dc;font:500 12px Inter,sans-serif;padding:8px 12px;border-radius:999px;backdrop-filter:blur(8px);cursor:pointer">Library: not connected — click to connect WebDAV</div>
+
 <script src="app-library.js"></script>
 </body>
 </html>

@@ -229,8 +229,11 @@ fn propfind(agent: &ureq::Agent, url: &str, s: &WebdavSettings) -> Result<Vec<Da
         .set("Content-Type", "application/xml")
         .send_string("<?xml version=\"1.0\"?><propfind xmlns=\"DAV:\"><prop><resourcetype/><getcontentlength/><getlastmodified/></prop></propfind>")
         .map_err(|e| match e {
+            ureq::Error::Status(401, _) => "Wrong username or password (HTTP 401). Check them in Settings.".to_string(),
+            ureq::Error::Status(403, _) => "Access forbidden (HTTP 403). Check username, password and URL path.".to_string(),
+            ureq::Error::Status(404, _) => format!("Not found (HTTP 404): {url} — check the server URL path."),
             ureq::Error::Status(code, _) => format!("WebDAV HTTP {code} for {url}"),
-            ureq::Error::Transport(t) => format!("WebDAV connection failed: {t}"),
+            ureq::Error::Transport(t) => format!("Cannot reach the server ({t}). Check the URL, port and your internet connection."),
         })?;
     let body = resp.into_string().map_err(|e| format!("WebDAV read failed: {e}"))?;
     Ok(parse_propfind(&body))
@@ -240,7 +243,13 @@ pub fn scan_inner(s: &WebdavSettings) -> Result<ScanResult, String> {
     if s.url.trim().is_empty() {
         return Err("WebDAV URL is empty".into());
     }
-    let base = format!("{}/", s.url.trim().trim_end_matches('/'));
+    let raw = s.url.trim();
+    let with_scheme = if raw.to_lowercase().starts_with("http://") || raw.to_lowercase().starts_with("https://") {
+        raw.to_string()
+    } else {
+        format!("https://{raw}")
+    };
+    let base = format!("{}/", with_scheme.trim_end_matches('/'));
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(10))
         .timeout_read(Duration::from_secs(30))
@@ -264,6 +273,7 @@ pub fn scan_inner(s: &WebdavSettings) -> Result<ScanResult, String> {
             let decoded = percent_decode(&abs);
             let name = decoded.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
             if e.is_dir {
+                if name.starts_with('.') { continue; } // skip .incomplete etc.
                 queue.push(format!("{}/", abs.trim_end_matches('/')));
             } else if is_video(&name) {
                 videos.push((abs, e.size, e.modified));

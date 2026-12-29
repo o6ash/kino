@@ -54,6 +54,10 @@
       return true;
     },
     async setPause(v) { if (active) await invoke('plugin:libmpv|set_property', { name: 'pause', value: !!v, windowLabel: 'main' }); },
+    async setVolume(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'volume', value: v, windowLabel: 'main' }); } catch (e) {} } },
+    async setSpeed(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'speed', value: v, windowLabel: 'main' }); } catch (e) {} } },
+    async setSubDelay(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'sub-delay', value: v, windowLabel: 'main' }); } catch (e) {} } },
+    async setSubVisible(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'sub-visibility', value: !!v, windowLabel: 'main' }); } catch (e) {} } },
     async seekTo(sec) { if (active) await invoke('plugin:libmpv|command', { name: 'seek', args: [sec, 'absolute'], windowLabel: 'main' }); },
     async stop() {
       if (!active) return;

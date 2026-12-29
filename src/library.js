@@ -1,7 +1,7 @@
 /* Kino library data layer.
    Tauri build: Rust-side WebDAV scan (PROPFIND), settings in app config,
    Cinemeta metadata via Rust. Browser prototype: localStorage + fetch
-   PROPFIND fallback. Mock data only when WebDAV is unconfigured. */
+   PROPFIND fallback. No mock catalog: unconfigured = empty state. */
 window.KinoLibrary = (() => {
   const T = window.__TAURI__;
   const inTauri = !!(T && T.core && T.core.invoke);
@@ -69,9 +69,17 @@ window.KinoLibrary = (() => {
     return { source: 'webdav', items, dirs_scanned: seen.size };
   }
 
-  async function scan() {
-    const s = await settings();
-    if (!s || !s.url) return { source: 'mock', items: [], dirs_scanned: 0 };
+  function normalizeUrl(u) {
+    u = String(u || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return u.replace(/\/?$/, '/');
+  }
+
+  async function scan(override) {
+    const s = override || await settings();
+    if (!s || !s.url) return { source: 'empty', items: [], dirs_scanned: 0 };
+    s.url = normalizeUrl(s.url);
     if (inTauri) return invoke('webdav_scan', { settings: s });
     return scanBrowser(s);
   }
@@ -106,5 +114,5 @@ window.KinoLibrary = (() => {
     return ym ? { title: clean(ym[1]), year: +ym[2] } : { title: clean(name) };
   }
 
-  return { settings, save, scan, metadata, authHeader, parseName, inTauri };
+  return { settings, save, scan, metadata, authHeader, parseName, normalizeUrl, inTauri };
 })();
