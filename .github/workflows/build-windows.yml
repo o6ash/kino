@@ -81,3 +81,76 @@ jobs:
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
           retention-days: 30
+
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install mpv + dylibbundler (Homebrew)
+        run: |
+          brew install mpv dylibbundler
+          ls "$(brew --prefix mpv)/lib" | grep -i mpv
+      - name: Download libmpv-wrapper (macos aarch64) + bundle libmpv dylibs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          mkdir -p src-tauri/lib
+          url=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest | python3 -c "import json,sys; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name']=='libmpv-wrapper-macos-aarch64.zip'][0])")
+          curl -L "$url" -o wrapper.zip
+          unzip -o wrapper.zip -d wrapper-tmp
+          cp "$(find wrapper-tmp -name 'libmpv-wrapper.dylib' | head -1)" src-tauri/lib/
+          MPV_LIB="$(brew --prefix mpv)/lib"
+          cp -L "$MPV_LIB/libmpv.2.dylib" src-tauri/lib/ || cp -L "$MPV_LIB"/libmpv*.dylib src-tauri/lib/
+          dylibbundler -od -b -x src-tauri/lib/libmpv.2.dylib -d src-tauri/lib -p @loader_path/ || true
+          dylibbundler -od -b -x src-tauri/lib/libmpv-wrapper.dylib -d src-tauri/lib -p @loader_path/ || true
+          codesign --force -s - src-tauri/lib/*.dylib || true
+          ls -la src-tauri/lib
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build Kino (dmg)
+        working-directory: src-tauri
+        run: cargo tauri build --bundles dmg
+      - name: Verify .app bundle contents
+        run: |
+          find src-tauri/target/release/bundle -maxdepth 3 | head -40
+          ls -la src-tauri/target/release/bundle/macos/Kino.app/Contents/Resources/lib/ || true
+          ls -lh src-tauri/target/release/bundle/dmg/
+      - name: Upload macOS dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: kino-macos
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+      - name: Smoke test (libmpv playback)
+        timeout-minutes: 5
+        run: |
+          mkdir -p smoke-out
+          export KINO_SMOKE_TEST=1
+          export KINO_SMOKE_LOG="$PWD/smoke-out/smoke.log"
+          "src-tauri/target/release/bundle/macos/Kino.app/Contents/MacOS/kino" &
+          pid=$!
+          sleep 25
+          screencapture -x smoke-out/screenshot.png || echo "screenshot failed"
+          for i in $(seq 1 95); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "smoke timed out"; cat smoke-out/smoke.log || true; exit 1; fi
+          wait $pid; code=$?
+          echo "exit code: $code"
+          cat smoke-out/smoke.log || true
+          exit $code
+      - name: Upload macOS smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kino-macos-smoke-evidence
+          path: smoke-out/
+          if-no-files-found: ignore
+          retention-days: 30
