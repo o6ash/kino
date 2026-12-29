@@ -150,22 +150,47 @@ jobs:
         working-directory: src-tauri
         run: cargo tauri build --bundles app
 
-      - name: Ad-hoc sign .app (avoids "damaged" Gatekeeper error)
+      - name: Place libmpv dylibs beside executable + ad-hoc sign
+        # tauri-plugin-libmpv searches exe_dir and exe_dir/lib only
+        # (Contents/MacOS[/lib]); Resources is never searched, which
+        # caused dlopen of the bare name to fail.
         run: |
+          set -eux
           APP=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
-          echo "app: $APP"
+          test -n "$APP"
+          BIN=$(ls "$APP/Contents/MacOS/" | head -1)
+          mkdir -p "$APP/Contents/MacOS/lib" "$APP/Contents/Frameworks"
+          cp src-tauri/lib/*.dylib "$APP/Contents/MacOS/lib/"
+          cp src-tauri/lib/*.dylib "$APP/Contents/MacOS/"
+          cp src-tauri/lib/*.dylib "$APP/Contents/Frameworks/"
+          install_name_tool -add_rpath @executable_path/lib "$APP/Contents/MacOS/$BIN" || true
+          install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/$BIN" || true
+          install_name_tool -add_rpath @loader_path "$APP/Contents/MacOS/lib/libmpv-wrapper.dylib" || true
+          file "$APP/Contents/MacOS/lib/libmpv-wrapper.dylib"
+          otool -L "$APP/Contents/MacOS/lib/libmpv-wrapper.dylib" || true
+          test -f "$APP/Contents/MacOS/lib/libmpv-wrapper.dylib"
+          test -f "$APP/Contents/MacOS/lib/libmpv.2.dylib"
           xattr -cr "$APP" || true
-          codesign --force --deep -s - "$APP" || true
+          codesign --force -s - "$APP/Contents/MacOS/lib/"*.dylib "$APP/Contents/MacOS/"*.dylib || true
+          codesign --force --deep -s - "$APP"
           codesign --verify --deep --strict "$APP" && echo "codesign verify ok" || echo "codesign verify failed (non-fatal)"
 
-      - name: Build Kino (dmg)
-        working-directory: src-tauri
-        run: cargo tauri build --bundles dmg
+      - name: Build dmg from modified .app
+        # Do NOT use `cargo tauri build --bundles dmg`: it rebuilds a
+        # clean .app without the dylibs placed beside the executable.
+        run: |
+          set -eux
+          APP=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
+          mkdir -p src-tauri/target/release/bundle/dmg dmg-stage
+          cp -R "$APP" dmg-stage/
+          ln -s /Applications dmg-stage/Applications
+          VERSION=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          hdiutil create -volname Kino -srcfolder dmg-stage -ov -format UDZO "src-tauri/target/release/bundle/dmg/Kino_${VERSION}_aarch64.dmg"
 
       - name: Verify .app bundle contents
         run: |
-          find src-tauri/target/release/bundle -maxdepth 3 | head -40
-          ls -la src-tauri/target/release/bundle/macos/Kino.app/Contents/Resources/lib/ || true
+          APP=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)
+          ls -la "$APP/Contents/MacOS/" "$APP/Contents/MacOS/lib/"
           ls -lh src-tauri/target/release/bundle/dmg/
 
       - name: Upload macOS dmg
@@ -230,10 +255,25 @@ jobs:
         run: |
           set -eux
           mkdir -p src-tauri/lib
-          url=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest | python3 -c "import json,sys; a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets'] if 'linux' in x['name']]; print(a[0] if a else '')")
+          # Exact asset name only: picking the first 'linux' asset
+          # grabbed the aarch64 wrapper and broke playback.
+          url=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest | python3 -c "import json,sys; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name']=='libmpv-wrapper-linux-x86_64.zip'][0])")
           echo "wrapper url: $url"
-          if [ -n "$url" ]; then curl -L "$url" -o wrapper.zip && unzip -o wrapper.zip -d wrapper-tmp && cp "$(find wrapper-tmp -name 'libmpv-wrapper.so' | head -1)" src-tauri/lib/ || true; fi
-          cp -L /usr/lib/x86_64-linux-gnu/libmpv.so.2 src-tauri/lib/ || cp -L /usr/lib/x86_64-linux-gnu/libmpv.so* src-tauri/lib/ || true
+          curl -fL "$url" -o wrapper.zip
+          unzip -o wrapper.zip -d wrapper-tmp
+          cp "$(find wrapper-tmp -name 'libmpv-wrapper.so' | head -1)" src-tauri/lib/
+          file src-tauri/lib/libmpv-wrapper.so | grep -q 'x86-64'
+          cp -L /usr/lib/x86_64-linux-gnu/libmpv.so.2 src-tauri/lib/
+          # Bundle libmpv's dependencies beside it (AppImage/deb must
+          # not rely on system libmpv); skip core libc/loader libs.
+          for dep in $(ldd /usr/lib/x86_64-linux-gnu/libmpv.so.2 | awk '/=> \//{print $3}'); do
+            case "$(basename "$dep")" in
+              libc.so*|libm.so*|libdl.so*|libpthread.so*|librt.so*|libresolv.so*|ld-linux*) ;;
+              *) cp -Ln "$dep" src-tauri/lib/ || true ;;
+            esac
+          done
+          # $ORIGIN rpath so wrapper/libmpv find each other + deps.
+          for f in src-tauri/lib/*.so*; do patchelf --set-rpath '$ORIGIN' "$f" 2>/dev/null || true; done
           ls -la src-tauri/lib
 
       - name: Install Rust stable
@@ -251,6 +291,30 @@ jobs:
         working-directory: src-tauri
         run: cargo tauri build --bundles appimage,deb
 
+      - name: Place libmpv beside binary in AppImage + deb
+        # Plugin searches exe_dir and exe_dir/lib (usr/bin[/lib] in
+        # packages), not Tauri resources (usr/lib/Kino/lib).
+        run: |
+          set -eux
+          APPIMG=$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -1)
+          chmod +x "$APPIMG"
+          rm -rf squashfs-root && "$APPIMG" --appimage-extract >/dev/null
+          mkdir -p squashfs-root/usr/bin/lib squashfs-root/usr/lib
+          cp src-tauri/lib/* squashfs-root/usr/bin/lib/
+          cp src-tauri/lib/* squashfs-root/usr/lib/
+          patchelf --set-rpath '$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib' squashfs-root/usr/bin/kino || true
+          curl -fL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run squashfs-root "$APPIMG.new"
+          mv "$APPIMG.new" "$APPIMG"; chmod +x "$APPIMG"
+          DEB=$(ls src-tauri/target/release/bundle/deb/*.deb | head -1)
+          rm -rf deb-root && dpkg-deb -R "$DEB" deb-root
+          mkdir -p deb-root/usr/bin/lib
+          cp src-tauri/lib/* deb-root/usr/bin/lib/
+          patchelf --set-rpath '$ORIGIN:$ORIGIN/lib' deb-root/usr/bin/kino || true
+          dpkg-deb -b deb-root "$DEB.new" && mv "$DEB.new" "$DEB"
+          ls -lh "$APPIMG" "$DEB"
+
       - name: Upload Linux packages
         uses: actions/upload-artifact@v4
         with:
@@ -267,8 +331,9 @@ jobs:
           mkdir -p smoke-out
           export KINO_SMOKE_TEST=1
           export KINO_SMOKE_LOG="$PWD/smoke-out/smoke.log"
-          cp src-tauri/lib/* src-tauri/target/release/ 2>/dev/null || true
-          xvfb-run -a src-tauri/target/release/kino &
+          # Smoke the shipped AppImage itself, not the raw binary.
+          APPIMG=$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -1)
+          xvfb-run -a "$APPIMG" --appimage-extract-and-run &
           pid=$!
           for i in $(seq 1 110); do kill -0 $pid 2>/dev/null || break; sleep 1; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "smoke timed out"; cat smoke-out/smoke.log || true; exit 1; fi
