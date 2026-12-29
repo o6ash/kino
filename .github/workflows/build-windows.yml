@@ -106,7 +106,7 @@ jobs:
     # Apple Silicon (M1+) test build for Reza. libmpv on macOS is
     # "not tested" upstream (tauri-plugin-libmpv); wrapper dylib +
     # Homebrew libmpv and its deps are bundled into the .app.
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
