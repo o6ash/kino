@@ -436,16 +436,23 @@ pub fn selftest() -> Result<String, String> {
         url: String::new(), user: "test".into(), pass: "secret".into(),
     }));
     let server = std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let mut stream = match stream { Ok(s) => s, Err(_) => break };
-            let mut buf = [0u8; 8192];
-            let n = stream.read(&mut buf).unwrap_or(0);
-            let req = String::from_utf8_lossy(&buf[..n]).into_owned();
-            let path = req.split_whitespace().nth(1).unwrap_or("/").to_string();
-            let auth_ok = req.to_lowercase().contains(&expected_auth.to_lowercase());
-            let _ = stream.write_all(mock_response(&path, auth_ok).as_bytes());
-            if path == "/Series/" {
-                break;
+        // Exactly 3 PROPFINDs expected: /, /Movies/, /Series/ (any order).
+        let _ = listener.set_nonblocking(true);
+        let deadline = std::time::Instant::now() + Duration::from_secs(25);
+        let mut handled = 0;
+        while handled < 3 && std::time::Instant::now() < deadline {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let mut buf = [0u8; 8192];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]).into_owned();
+                    let path = req.split_whitespace().nth(1).unwrap_or("/").to_string();
+                    let auth_ok = req.to_lowercase().contains(&expected_auth.to_lowercase());
+                    let _ = stream.write_all(mock_response(&path, auth_ok).as_bytes());
+                    handled += 1;
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(50)),
             }
         }
     });
