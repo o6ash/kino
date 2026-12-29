@@ -115,7 +115,7 @@ jobs:
     # Apple Silicon (M1+) build for Reza. Upstream tauri-plugin-libmpv is
     # "not tested" on macOS, so this job bundles Homebrew's libmpv and every
     # non-system dylib into Kino.app/Contents/MacOS/lib.
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
