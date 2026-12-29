@@ -12,6 +12,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Download libmpv + wrapper DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/lib | Out-Null
+          $hdr = @{ 'User-Agent' = 'kino-ci' }
+          $rel = Invoke-RestMethod -Headers $hdr 'https://api.github.com/repos/nini22P/libmpv-wrapper/releases/latest'
+          $asset = $rel.assets | Where-Object { $_.name -eq 'libmpv-wrapper-windows-x86_64.zip' } | Select-Object -First 1
+          Invoke-WebRequest -Headers $hdr $asset.browser_download_url -OutFile wrapper.zip
+          Expand-Archive wrapper.zip -DestinationPath wrapper-tmp -Force
+          Copy-Item (Get-ChildItem wrapper-tmp -Recurse -Filter 'libmpv-wrapper.dll').FullName src-tauri/lib/
+          $rel2 = Invoke-RestMethod -Headers $hdr 'https://api.github.com/repos/zhongfly/mpv-winbuild/releases/latest'
+          $asset2 = $rel2.assets | Where-Object { $_.name -match '^mpv-dev-lgpl-x86_64-\d' } | Select-Object -First 1
+          Write-Host "libmpv asset: $($asset2.name)"
+          Invoke-WebRequest -Headers $hdr $asset2.browser_download_url -OutFile mpv-dev.7z
+          7z x mpv-dev.7z -ompv-tmp -y | Out-Null
+          Copy-Item (Get-ChildItem mpv-tmp -Recurse -Filter 'libmpv-2.dll').FullName src-tauri/lib/
+          Get-ChildItem src-tauri/lib
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
       - name: Cache Rust build
