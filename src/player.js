@@ -8,7 +8,7 @@
   const available = !!(T && T.core && T.core.invoke);
   let inited = false, active = false;
   const invoke = (cmd, args) => T.core.invoke(cmd, args);
-  const SAMPLE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+  const SAMPLE = 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4';
   const SAMPLE_SUB = 'https://raw.githubusercontent.com/o6ash/kino/main/src/assets/sample.fa.srt';
 
   async function init() {
@@ -87,22 +87,34 @@
     try {
       await slog('smoke start (Tauri bridge available), loading sample');
       document.getElementById('player').classList.add('on');
+      if (T.event && T.event.listen) {
+        try { await T.event.listen('mpv-event-main', e => { slog('mpv event: ' + JSON.stringify(e.payload).slice(0, 300)); }); } catch (e) {}
+      }
       await slog('calling libmpv init + loadfile');
       await withTimeout(window.KinoMpv.load(), 30000, 'libmpv init/loadfile');
       await slog('libmpv init + loadfile ok');
-      let lastPos = -1, duration = 0, filename = '';
+      const getProp = async (name, format) => {
+        try { return await withTimeout(invoke('plugin:libmpv|get_property', { name, format, windowLabel: 'main' }), 5000, 'get_property ' + name); }
+        catch (e) { return 'ERR:' + errStr(e).slice(0, 120); }
+      };
+      let lastPos = -1, duration = 0, filename = '', voFallback = false;
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 1000));
-        try {
-          const pos = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'time-pos', format: 'double', windowLabel: 'main' }), 5000, 'get_property time-pos');
-          const dur = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'duration', format: 'double', windowLabel: 'main' }), 5000, 'get_property duration');
-          const fn = await withTimeout(invoke('plugin:libmpv|get_property', { name: 'filename', format: 'string', windowLabel: 'main' }), 5000, 'get_property filename');
-          if (typeof pos === 'number') lastPos = pos;
-          if (typeof dur === 'number') duration = dur;
-          if (typeof fn === 'string') filename = fn;
-          await slog('poll ' + i + ': time-pos=' + JSON.stringify(pos) + ' duration=' + JSON.stringify(dur) + ' file=' + JSON.stringify(fn));
-          if (lastPos >= 2 && duration > 0) return report(true, 'playback advancing, time-pos=' + lastPos + ' duration=' + duration);
-        } catch (e) { await slog('get_property error: ' + errStr(e)); }
+        const pos = await getProp('time-pos', 'double');
+        const dur = await getProp('duration', 'double');
+        const fn = await getProp('filename', 'string');
+        const idle = await getProp('idle-active', 'flag');
+        if (typeof pos === 'number') lastPos = pos;
+        if (typeof dur === 'number') duration = dur;
+        if (typeof fn === 'string' && !fn.startsWith('ERR:')) filename = fn;
+        await slog('poll ' + i + ': time-pos=' + JSON.stringify(pos) + ' duration=' + JSON.stringify(dur) + ' file=' + JSON.stringify(fn) + ' idle=' + JSON.stringify(idle));
+        if (lastPos >= 2 && duration > 0) return report(true, 'playback advancing, time-pos=' + lastPos + ' duration=' + duration);
+        if (i === 14 && lastPos < 0 && !voFallback) {
+          voFallback = true;
+          await slog('no playback after 15s; falling back vo=null + reload (diagnoses GPU/VO vs network)');
+          try { await invoke('plugin:libmpv|set_property', { name: 'vo', value: 'null', windowLabel: 'main' }); } catch (e) { await slog('set vo error: ' + errStr(e)); }
+          try { await invoke('plugin:libmpv|command', { name: 'loadfile', args: [SAMPLE], windowLabel: 'main' }); } catch (e) { await slog('reload error: ' + errStr(e)); }
+        }
       }
       return report(false, 'time-pos never advanced past 2s (last=' + lastPos + ' duration=' + duration + ' file=' + filename + ')');
     } catch (e) {
