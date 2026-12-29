@@ -165,6 +165,9 @@
       up.onclick = () => playItem(next, g);
     } else up.style.display = 'none';
     window.KinoUI.play(epLabel(it), (g && g.title) || it.title, it);
+    const osBtn = document.getElementById('osSearchBtn');
+    if (osBtn) osBtn.onclick = () => window.KinoOsSearch && window.KinoOsSearch(it, g);
+    const osBox = document.getElementById('osResults'); if (osBox) osBox.innerHTML = '';
     if (startPos && window.KinoMpv) setTimeout(() => KinoMpv.seekTo(startPos), 1500);
   }
 
@@ -385,4 +388,112 @@
       chip.textContent = 'Library: not connected — click to connect WebDAV';
     }
   })();
+})();
+
+/* ---------- professional settings + OpenSubtitles ---------- */
+(function () {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DEFAULTS = { hwdec: 'auto-safe', vo: 'gpu-next', tone: 'auto', audioDevice: '', passthrough: '',
+    downmix: 'auto-safe', norm: false, subLang: 'fa,per,fas', subFont: 'Vazirmatn', subSize: 42,
+    subColor: '#ffffff', subDelay: 0, osKey: '', osUser: '', osPass: '' };
+  function loadCfg() {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('kino.settings') || '{}')); }
+    catch (e) { return Object.assign({}, DEFAULTS); }
+  }
+  window.KinoSettings = loadCfg();
+  function fillCfg() {
+    const c = window.KinoSettings;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+    set('#cfgHwdec', c.hwdec); set('#cfgVo', c.vo); set('#cfgTone', c.tone);
+    set('#cfgAudioDevice', c.audioDevice); set('#cfgPassthrough', c.passthrough);
+    set('#cfgDownmix', c.downmix); $('#cfgNorm').checked = !!c.norm;
+    set('#cfgSubLang', c.subLang); set('#cfgSubFont', c.subFont); set('#cfgSubSize', c.subSize);
+    set('#cfgSubColor', c.subColor); set('#cfgSubDelay', c.subDelay);
+    set('#cfgOsKey', c.osKey); set('#cfgOsUser', c.osUser); set('#cfgOsPass', c.osPass);
+    $('#aboutInfo').textContent = 'Settings apply to libmpv on next playback.';
+  }
+  function readCfg() {
+    return { hwdec: $('#cfgHwdec').value, vo: $('#cfgVo').value, tone: $('#cfgTone').value,
+      audioDevice: $('#cfgAudioDevice').value.trim(), passthrough: $('#cfgPassthrough').value,
+      downmix: $('#cfgDownmix').value, norm: $('#cfgNorm').checked,
+      subLang: $('#cfgSubLang').value, subFont: $('#cfgSubFont').value.trim() || 'Vazirmatn',
+      subSize: +$('#cfgSubSize').value || 42, subColor: $('#cfgSubColor').value,
+      subDelay: +$('#cfgSubDelay').value || 0,
+      osKey: $('#cfgOsKey').value.trim(), osUser: $('#cfgOsUser').value.trim(), osPass: $('#cfgOsPass').value };
+  }
+  function saveCfg() {
+    window.KinoSettings = readCfg();
+    localStorage.setItem('kino.settings', JSON.stringify(window.KinoSettings));
+    const el = $('#cfgStatus');
+    el.textContent = 'Saved. Playback/audio/subtitle settings apply on next playback.';
+    el.className = 'status ok';
+    if (window.KinoMpv && KinoMpv.applySettings) KinoMpv.applySettings(window.KinoSettings);
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-nav="settings"]') || e.target.closest('#settingsBtn') || e.target.closest('#emptyConnect')) setTimeout(fillCfg, 60);
+  });
+  $('#cfgSave').onclick = saveCfg;
+  document.querySelectorAll('.cfg').forEach(el => el.addEventListener('change', saveCfg));
+
+  const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
+  const inTauri = !!(window.__TAURI__ && window.__TAURI__.core);
+  let osToken = '';
+  async function osLogin() {
+    const c = window.KinoSettings;
+    if (!c.osKey) throw new Error('OpenSubtitles API key is missing. Add your free key in Settings → OpenSubtitles (opensubtitles.com → Profile → API Consumers).');
+    if (!inTauri) throw new Error('OpenSubtitles download works in the Kino app, not the browser prototype.');
+    if (c.osUser && !osToken) osToken = await invoke('os_login', { apiKey: c.osKey, user: c.osUser, pass: c.osPass });
+    return c;
+  }
+  $('#osTest').onclick = async () => {
+    saveCfg();
+    const el = $('#osStatus');
+    el.textContent = 'Testing…'; el.className = 'status busy';
+    try {
+      const c = await osLogin();
+      const r = await invoke('os_search', { apiKey: c.osKey, query: 'Dune', year: 2024, season: null, episode: null, languages: 'fa' });
+      el.textContent = 'OpenSubtitles OK · test search returned ' + r.length + ' Persian subtitles.';
+      el.className = 'status ok';
+    } catch (e) { el.textContent = String((e && e.message) || e); el.className = 'status err'; }
+  };
+
+  /* In-player OpenSubtitles search/download */
+  window.KinoOsSearch = async function (item, group) {
+    const box = $('#osResults');
+    box.innerHTML = '<div style="font-size:12px;color:#b9bcc8;padding:6px 2px">Searching OpenSubtitles…</div>';
+    try {
+      const c = await osLogin();
+      const langs = c.subLang.startsWith('fa') ? 'fa,en' : 'en,fa';
+      const results = await invoke('os_search', {
+        apiKey: c.osKey, query: (group && group.title) || item.title,
+        year: item.year || (group && group.year) || null,
+        season: item.season || null, episode: item.episode || null, languages: langs });
+      if (!results.length) { box.innerHTML = '<div style="font-size:12px;color:#ffb4b4;padding:6px 2px">No subtitles found for this title.</div>'; return; }
+      // Persian first
+      results.sort((a, b) => (a.language === 'fa' ? 0 : 1) - (b.language === 'fa' ? 0 : 1));
+      box.innerHTML = results.slice(0, 12).map(r =>
+        '<div class="pp-item" data-osfile="' + r.file_id + '">' +
+        '<span class="flag' + (r.language === 'fa' ? ' fa' : ' en') + '">' + esc(r.language.toUpperCase()) + '</span>' +
+        '<span class="txt"><b>' + esc(r.release || 'Subtitle') + '</b><small>' +
+        r.downloads + ' downloads · ★ ' + r.rating + (r.hearing_impaired ? ' · HI' : '') + '</small></span></div>').join('');
+      box.querySelectorAll('[data-osfile]').forEach(el => el.onclick = async () => {
+        el.style.opacity = '.55';
+        try {
+          const link = await invoke('os_download', { apiKey: c.osKey, token: osToken, fileId: +el.dataset.osfile });
+          const cache = JSON.parse(localStorage.getItem('kino.osCache') || '{}');
+          cache[item.url] = { link, at: Date.now() };
+          localStorage.setItem('kino.osCache', JSON.stringify(cache));
+          if (window.KinoMpv) await KinoMpv.addSubtitle(link);
+          window.KinoUI.toast('Subtitle downloaded and applied');
+          box.innerHTML = '<div style="font-size:12px;color:#a9ecc6;padding:6px 2px">Subtitle applied ✓</div>';
+        } catch (e) {
+          box.innerHTML = '<div style="font-size:12px;color:#ffb4b4;padding:6px 2px">' + esc(String((e && e.message) || e)) + '</div>';
+        }
+      });
+    } catch (e) {
+      box.innerHTML = '<div style="font-size:12px;color:#ffb4b4;padding:6px 2px">' + esc(String((e && e.message) || e)) + '</div>';
+    }
+  };
+  fillCfg();
 })();

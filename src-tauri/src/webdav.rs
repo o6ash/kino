@@ -513,3 +513,96 @@ mod tests {
         assert!(selftest().is_ok());
     }
 }
+
+// ---------- OpenSubtitles (api.opensubtitles.com, user's own API key) ----------
+
+fn os_agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(30))
+        .build()
+}
+
+fn os_err(e: ureq::Error) -> String {
+    match e {
+        ureq::Error::Status(401, _) => "OpenSubtitles rejected the API key or login (401). Check Settings → OpenSubtitles.".into(),
+        ureq::Error::Status(403, _) => "OpenSubtitles forbidden (403) — API key may be invalid or quota reached.".into(),
+        ureq::Error::Status(406, _) => "OpenSubtitles download limit reached for today (406).".into(),
+        ureq::Error::Status(code, _) => format!("OpenSubtitles HTTP {code}"),
+        ureq::Error::Transport(t) => format!("Cannot reach OpenSubtitles: {t}"),
+    }
+}
+
+pub fn os_login_inner(api_key: &str, user: &str, pass: &str) -> Result<String, String> {
+    if api_key.trim().is_empty() { return Err("Missing OpenSubtitles API key (Settings → OpenSubtitles).".into()); }
+    if user.trim().is_empty() { return Ok(String::new()); }
+    let v: serde_json::Value = os_agent().post("https://api.opensubtitles.com/api/v1/login")
+        .set("Api-Key", api_key.trim())
+        .set("User-Agent", "Kino v0.1.1")
+        .set("Content-Type", "application/json")
+        .send_json(serde_json::json!({"username": user, "password": pass}))
+        .map_err(os_err)?
+        .into_json().map_err(|e| e.to_string())?;
+    Ok(v.get("token").and_then(|t| t.as_str()).unwrap_or("").to_string())
+}
+
+#[derive(Serialize)]
+pub struct OsSubtitle {
+    pub file_id: i64,
+    pub language: String,
+    pub release: String,
+    pub downloads: i64,
+    pub rating: f64,
+    pub hearing_impaired: bool,
+}
+
+pub fn os_search_inner(api_key: &str, query: &str, year: Option<u32>, season: Option<u32>, episode: Option<u32>, languages: &str) -> Result<Vec<OsSubtitle>, String> {
+    if api_key.trim().is_empty() {
+        return Err("OpenSubtitles API key is missing. Add your free key in Settings → OpenSubtitles (opensubtitles.com → Profile → API Consumers).".into());
+    }
+    let mut url = format!(
+        "https://api.opensubtitles.com/api/v1/subtitles?query={}&languages={}&order_by=download_count&order_direction=desc",
+        percent_encode(query), percent_encode(languages)
+    );
+    if let Some(y) = year { url.push_str(&format!("&year={y}")); }
+    if let Some(sn) = season { url.push_str(&format!("&season_number={sn}")); }
+    if let Some(ep) = episode { url.push_str(&format!("&episode_number={ep}")); }
+    let v: serde_json::Value = os_agent().get(&url)
+        .set("Api-Key", api_key.trim())
+        .set("User-Agent", "Kino v0.1.1")
+        .call().map_err(os_err)?
+        .into_json().map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    if let Some(data) = v.get("data").and_then(|d| d.as_array()) {
+        for item in data.iter().take(25) {
+            let a = item.get("attributes").cloned().unwrap_or_default();
+            let file_id = a.get("files").and_then(|f| f.as_array()).and_then(|f| f.first())
+                .and_then(|f| f.get("file_id")).and_then(|x| x.as_i64()).unwrap_or(0);
+            if file_id == 0 { continue; }
+            out.push(OsSubtitle {
+                file_id,
+                language: a.get("language").and_then(|x| x.as_str()).unwrap_or("").into(),
+                release: a.get("release").and_then(|x| x.as_str()).unwrap_or("").into(),
+                downloads: a.get("download_count").and_then(|x| x.as_i64()).unwrap_or(0),
+                rating: a.get("ratings").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                hearing_impaired: a.get("hearing_impaired").and_then(|x| x.as_bool()).unwrap_or(false),
+            });
+        }
+    }
+    Ok(out)
+}
+
+pub fn os_download_inner(api_key: &str, token: &str, file_id: i64) -> Result<String, String> {
+    if api_key.trim().is_empty() { return Err("Missing OpenSubtitles API key (Settings → OpenSubtitles).".into()); }
+    let mut req = os_agent().post("https://api.opensubtitles.com/api/v1/download")
+        .set("Api-Key", api_key.trim())
+        .set("User-Agent", "Kino v0.1.1")
+        .set("Content-Type", "application/json");
+    if !token.is_empty() { req = req.set("Authorization", &format!("Bearer {token}")); }
+    let v: serde_json::Value = req
+        .send_json(serde_json::json!({"file_id": file_id}))
+        .map_err(os_err)?
+        .into_json().map_err(|e| e.to_string())?;
+    v.get("link").and_then(|l| l.as_str()).map(String::from)
+        .ok_or_else(|| "OpenSubtitles returned no download link".to_string())
+}

@@ -107,6 +107,24 @@ async fn webdav_selftest() -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn os_login(api_key: String, user: String, pass: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || webdav::os_login_inner(&api_key, &user, &pass))
+        .await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn os_search(api_key: String, query: String, year: Option<u32>, season: Option<u32>, episode: Option<u32>, languages: String) -> Result<Vec<webdav::OsSubtitle>, String> {
+    tauri::async_runtime::spawn_blocking(move || webdav::os_search_inner(&api_key, &query, year, season, episode, &languages))
+        .await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn os_download(api_key: String, token: String, file_id: i64) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || webdav::os_download_inner(&api_key, &token, file_id))
+        .await.map_err(|e| e.to_string())?
+}
+
 fn main() {
     if smoke_enabled() {
         // Fresh log per run, with a startup marker so a silent frontend is visible.
@@ -125,7 +143,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             smoke_config, smoke_report, smoke_log,
             webdav_settings_get, webdav_settings_save, webdav_auth_header,
-            webdav_scan, metadata_lookup, webdav_selftest
+            webdav_scan, metadata_lookup, webdav_selftest, os_login, os_search, os_download
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kino");

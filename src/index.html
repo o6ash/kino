@@ -248,7 +248,7 @@ img{display:block}
 .searchbox:focus{border-color:rgba(255,138,31,.7)}
 .form{max-width:520px;display:flex;flex-direction:column;gap:14px}
 .form label{font-size:12.5px;color:var(--muted);font-weight:600}
-.form input{width:100%;margin-top:6px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);padding:0 14px;font-size:14px;outline:none}
+.form input,.form select{width:100%;margin-top:6px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);padding:0 14px;font-size:14px;outline:none}
 .form input:focus{border-color:rgba(255,138,31,.7)}
 .status{font-size:13px;line-height:1.6;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);color:#d8dbe4;display:none}
 .status.err{display:block;background:rgba(255,70,70,.12);color:#ffb4b4}
@@ -367,18 +367,58 @@ img{display:block}
     <div class="grid" id="gridSearch"></div>
   </div></div></section>
   <section class="screen" id="settings"><div class="scroll"><div class="page">
-    <h1>Settings</h1><div class="sub-note">WebDAV library connection</div>
-    <div class="form">
+    <h1>Settings</h1><div class="sub-note">Playback, audio, subtitles, library</div>
+    <div class="form" style="max-width:640px">
+      <h3 style="margin-top:8px">Library · WebDAV</h3>
       <label>Server URL<input id="setUrl" placeholder="https://141-227-149-108.sslip.io:8450/"></label>
       <label>Username<input id="setUser" autocomplete="username"></label>
       <label>Password<input id="setPass" type="password" autocomplete="current-password"></label>
-      <div style="display:flex;gap:10px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-accent btn-sm" id="setSave">Connect &amp; Scan</button>
         <button class="btn btn-glass btn-sm" id="setTest">Test Connection</button>
         <button class="btn btn-glass btn-sm" id="setDisconnect">Disconnect</button>
       </div>
       <div class="status" id="setStatus"></div>
       <div class="sub-note" id="libInfo"></div>
+
+      <h3 style="margin-top:18px">Playback</h3>
+      <label>Hardware decoding
+        <select id="cfgHwdec" class="cfg"><option value="auto-safe">Auto (safe)</option><option value="auto">Auto</option><option value="yes">On</option><option value="no">Off (software)</option></select></label>
+      <label>Video output
+        <select id="cfgVo" class="cfg"><option value="gpu-next">gpu-next (recommended)</option><option value="gpu">gpu</option><option value="null">None (audio only)</option></select></label>
+      <label>HDR / Dolby Vision tone mapping
+        <select id="cfgTone" class="cfg"><option value="auto">Auto</option><option value="bt.2390">BT.2390</option><option value="hable">Hable</option><option value="mobius">Mobius</option><option value="clip">Clip (no tone mapping)</option></select></label>
+      <div class="sub-note">Codecs via libmpv: HEVC 10-bit, AV1, VP9, H.264, Dolby Vision/HDR; audio AAC, AC3, EAC3, DTS, TrueHD, FLAC, Opus.</div>
+
+      <h3 style="margin-top:18px">Audio</h3>
+      <label>Audio device<input id="cfgAudioDevice" class="cfg" placeholder="auto (leave empty)"></label>
+      <label>Passthrough (bitstream to receiver)
+        <select id="cfgPassthrough" class="cfg"><option value="">Off (decode in Kino)</option><option value="ac3,eac3,dts,truehd">AC3 + EAC3 + DTS + TrueHD</option><option value="ac3,eac3">AC3 + EAC3 only</option></select></label>
+      <label>Downmix
+        <select id="cfgDownmix" class="cfg"><option value="auto-safe">Auto</option><option value="stereo">Stereo</option><option value="5.1">5.1</option><option value="7.1">7.1</option></select></label>
+      <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cfgNorm" class="cfg" style="width:auto;height:auto;margin:0"> Volume normalization (loudnorm)</label>
+
+      <h3 style="margin-top:18px">Subtitles</h3>
+      <label>Preferred language
+        <select id="cfgSubLang" class="cfg"><option value="fa,per,fas">Persian first</option><option value="en,eng">English first</option><option value="fa,en">Persian, then English</option></select></label>
+      <label>Font<input id="cfgSubFont" class="cfg" value="Vazirmatn"></label>
+      <label>Size<input id="cfgSubSize" class="cfg" type="number" min="20" max="90" value="42"></label>
+      <label>Color<input id="cfgSubColor" class="cfg" type="color" value="#ffffff" style="height:44px;padding:4px"></label>
+      <label>Delay (seconds)<input id="cfgSubDelay" class="cfg" type="number" step="0.1" value="0"></label>
+
+      <h3 style="margin-top:18px">OpenSubtitles</h3>
+      <div class="sub-note">Free API key from opensubtitles.com → Profile → API Consumers. Needed for in-player subtitle download.</div>
+      <label>API key<input id="cfgOsKey" class="cfg" placeholder="Paste your OpenSubtitles API key"></label>
+      <label>Username (optional)<input id="cfgOsUser" class="cfg" autocomplete="username"></label>
+      <label>Password (optional)<input id="cfgOsPass" class="cfg" type="password" autocomplete="current-password"></label>
+      <div style="display:flex;gap:10px"><button class="btn btn-glass btn-sm" id="osTest">Test OpenSubtitles</button></div>
+      <div class="status" id="osStatus"></div>
+
+      <h3 style="margin-top:18px">About</h3>
+      <div class="sub-note">Kino v0.1.1 · libmpv playback · WebDAV library · Design A<br>
+      <span id="aboutInfo"></span></div>
+      <div style="display:flex;gap:10px"><button class="btn btn-accent btn-sm" id="cfgSave">Save Settings</button></div>
+      <div class="status" id="cfgStatus"></div>
     </div>
   </div></div></section>
 
@@ -402,7 +442,9 @@ img{display:block}
         <button data-tab="audio">Audio</button>
       </div>
       <div id="subsTab">
-        <div class="pp-head">Subtitles</div><div class="pp-list" id="subList"></div><div class="pp-foot">
+        <div class="pp-head">Subtitles</div><div class="pp-list" id="subList"></div>
+        <div style="padding:0 16px 10px"><button class="btn btn-accent btn-sm" id="osSearchBtn" style="width:100%;justify-content:center">Download from OpenSubtitles</button>
+        <div id="osResults" style="margin-top:8px"></div></div><div class="pp-foot">
           <span>Sync</span>
           <div class="sync"><button id="syncMinus">−0.5s</button><button id="syncPlus">+0.5s</button></div>
           <span id="syncVal" style="margin-left:8px">0.0s</span>

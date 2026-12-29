@@ -11,16 +11,33 @@
   const SAMPLE = 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4';
   const SAMPLE_SUB = 'https://raw.githubusercontent.com/o6ash/kino/main/src/assets/sample.fa.srt';
 
+  function cfg() { return window.KinoSettings || {}; }
+  function mpvOptions() {
+    const c = cfg();
+    const o = {
+      vo: c.vo || 'gpu-next', hwdec: c.hwdec || 'auto-safe', 'keep-open': 'yes',
+      'force-window': 'yes', osc: 'no', 'input-default-bindings': 'no',
+      'sub-font': c.subFont || 'Vazirmatn', 'sub-font-size': String(c.subSize || 42),
+      'sub-color': c.subColor || '#ffffff', 'sub-delay': String(c.subDelay || 0),
+      slang: c.subLang || 'fa,per,fas', alang: 'fa,per,fas,en,eng',
+      'audio-channels': c.downmix || 'auto-safe',
+      'hdr-compute-peak': 'yes', 'tone-mapping': c.tone || 'auto',
+      'target-trc': 'auto', 'video-output-levels': 'auto'
+    };
+    if (c.audioDevice) o['audio-device'] = c.audioDevice;
+    if (c.passthrough) o['audio-spdif'] = c.passthrough;
+    if (c.norm) o.af = 'loudnorm=I=-16:TP=-1.5:LRA=11';
+    return o;
+  }
+  async function setProp(name, value) {
+    try { await invoke('plugin:libmpv|set_property', { name, value, windowLabel: 'main' }); } catch (e) {}
+  }
   async function init() {
     if (inited) return true;
     await invoke('plugin:libmpv|init', {
       windowLabel: 'main',
       mpvConfig: {
-        initialOptions: {
-          vo: 'gpu-next', hwdec: 'auto-safe', 'keep-open': 'yes',
-          'force-window': 'yes', osc: 'no', 'input-default-bindings': 'no',
-          'sub-font': 'Vazirmatn', 'sub-font-size': '42'
-        },
+        initialOptions: mpvOptions(),
         observedProperties: { pause: 'flag', 'time-pos': 'double', duration: 'double', filename: 'string' }
       }
     });
@@ -51,6 +68,7 @@
       }
       active = true;
       document.getElementById('player').classList.add('mpv-on');
+      setTimeout(() => window.KinoMpv.refreshTracks && window.KinoMpv.refreshTracks(), 1500);
       return true;
     },
     async setPause(v) { if (active) await invoke('plugin:libmpv|set_property', { name: 'pause', value: !!v, windowLabel: 'main' }); },
@@ -58,6 +76,56 @@
     async setSpeed(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'speed', value: v, windowLabel: 'main' }); } catch (e) {} } },
     async setSubDelay(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'sub-delay', value: v, windowLabel: 'main' }); } catch (e) {} } },
     async setSubVisible(v) { if (active) { try { await invoke('plugin:libmpv|set_property', { name: 'sub-visibility', value: !!v, windowLabel: 'main' }); } catch (e) {} } },
+    async applySettings(c) {
+      if (!inited) return;
+      const o = mpvOptions();
+      for (const [k, v] of Object.entries(o)) await setProp(k, v);
+    },
+    async addSubtitle(url) {
+      if (!active) await init();
+      await invoke('plugin:libmpv|command', { name: 'sub-add', args: [url, 'select'], windowLabel: 'main' });
+      setTimeout(() => window.KinoMpv.refreshTracks && window.KinoMpv.refreshTracks(), 800);
+    },
+    async refreshTracks() {
+      if (!active) return;
+      let tracks = null;
+      try { tracks = await invoke('plugin:libmpv|get_property', { name: 'track-list', format: 'node', windowLabel: 'main' }); } catch (e) {}
+      if (!Array.isArray(tracks)) return;
+      const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+      const render = (type, elId, prop) => {
+        const list = tracks.filter(t => t.type === type);
+        const el = document.getElementById(elId);
+        if (!el || !list.length) return;
+        el.innerHTML = list.map(t =>
+          '<div class="pp-item' + (t.selected ? ' sel' : '') + '" data-track="' + t.id + '">' +
+          '<span class="flag">' + esc((t.lang || '—').toUpperCase().slice(0, 2)) + '</span>' +
+          '<span class="txt"><b>' + esc(t.title || t.lang || ('Track ' + t.id)) + '</b><small>' +
+          esc([t.codec, t['demux-channel-count'] ? t['demux-channel-count'] + 'ch' : '', t.external ? 'external' : ''].filter(Boolean).join(' · ')) +
+          '</small></span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>').join('');
+        el.querySelectorAll('[data-track]').forEach(item => item.onclick = async () => {
+          await setProp(prop, +item.dataset.track);
+          el.querySelectorAll('.pp-item').forEach(x => x.classList.remove('sel'));
+          item.classList.add('sel');
+        });
+      };
+      render('audio', 'audioList', 'aid');
+      // keep sidecar/off entries, append embedded sub tracks
+      const subEl = document.getElementById('subList');
+      const subs = tracks.filter(t => t.type === 'sub');
+      if (subEl && subs.length) {
+        const extra = subs.map(t =>
+          '<div class="pp-item' + (t.selected ? ' sel' : '') + '" data-track="' + t.id + '">' +
+          '<span class="flag">' + esc((t.lang || '—').toUpperCase().slice(0, 2)) + '</span>' +
+          '<span class="txt"><b>' + esc(t.title || t.lang || ('Subtitle ' + t.id)) + '</b><small>' +
+          esc([t.codec, t.external ? 'external' : 'embedded'].filter(Boolean).join(' · ')) + '</small></span>' +
+          '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></div>').join('');
+        subEl.insertAdjacentHTML('beforeend', extra);
+        subEl.querySelectorAll('[data-track]').forEach(item => item.onclick = async () => {
+          await setProp('sid', +item.dataset.track);
+          await setProp('sub-visibility', true);
+        });
+      }
+    },
     async seekTo(sec) { if (active) await invoke('plugin:libmpv|command', { name: 'seek', args: [sec, 'absolute'], windowLabel: 'main' }); },
     async stop() {
       if (!active) return;
